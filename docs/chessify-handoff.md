@@ -1,13 +1,20 @@
 # Chessify handoff
 
-Branch `modernization` from fa6456b. [Plan and audit](chessify-modernization-plan.md). No production actions. Astra owns logic and contracts. Hold visual work until phase 3 is verified.
+**Phases 1–3 complete on `modernization` from fa6456b.** Main and hosted services untouched. Next assignment is [Helium UI and cleanup](helium-ui-brief.md). See the [audit and implementation record](chessify-modernization-plan.md). Use `git diff --name-status fa6456b...HEAD` for the exact file inventory.
 
-- Audit complete. Reproduced lost chess history and role theft on reconnect. Baseline build bypassed eight TS errors, lint failed, no tests existed.
-- Decisions confirmed by Aman — npm throughout, PvP 10+0 continues while disconnected, both seats reserved, abandonment after both players are absent for 90 seconds.
-- Next — restore checks, then gameplay, engine and multiplayer.
-- Foundation — pinned npm dependencies, aligned chess.js, Next 16.5.3 security update, restored type validation and ESLint. Typecheck and production build passed. Lint exposed eight existing React state/effect violations in the provider, chat and result popup. Resolve in phase 1. React 18 deprecation warning retained to avoid a major upgrade.
-- Strength preference — request UCI_LimitStrength with UCI_Elo 1320 when supported, use modest search budgets throughout. No exact rating claim.
-- Phase 1 — lib/chess/game.ts and the AI/clock hooks drive GameProvider. Typed board, drag/drop, tap, promotion, results, chat and controls integrated. Five Node tests cover rules, clocks and undo. AI requests are abortable and identity-checked. The legacy room adapter will be replaced in phase 3.
-- Browser engine — verified upstream hashes, GPL directions, WASM MIME, UCI minimum 1320 on both engines. Two production Chromium tests passed for WASM play, reuse, undo and offline Retry. Worker requests Elo 1320, depth 7 and at most 350 ms. UI must avoid rating claims. Proxy is now Flask-only.
-- Flask — verified all eight Python tests, concurrent real native search, book and Minimax without a binary. All six AI browser cases passed, including the live local Flask proxy and cancellation on undo/reset/resign.
-- Multiplayer — room.js, server.js, db.js and use-room.ts now own rules, connections and ordered persistence. The production Chromium test passed with independent White (390px), Black (360px) and spectator sessions, Black taps, refresh, chat, underpromotion and resignation. Verified writes with a disposable PostgreSQL 18.1 database.
+## Stable interfaces
+
+- UI reads `GameContextValue` through `useGame()`. Full field list and actions are in the [UI brief](helium-ui-brief.md#stable-ui-contract). Provider, hooks, rules, networking, backend and engine assets remain Astra-owned.
+- AI primary is the reusable single-threaded Stockfish 19 Lite worker. Both Stockfish builds advertise 1320 as minimum. Requests use limited strength, depth 7 and up to 350 ms. No measured Elo claim. Flask uses the PGN book, native Stockfish or bounded depth-two custom Minimax. Failed searches pause for explicit Retry.
+- `POST /api/chess` forwards `{fen, moves?}` to `POST /get_bot_move`. Moves are UCI from start. Success returns `{move, new_fen, source}`. Errors include `error.code`. Missing server-only FLASK_URL disables fallback.
+- Multiplayer uses the [room protocol](../Chess-PvP/README.md). The server owns chess.js history, clocks, chat and results. Seats survive refresh in the same browser tab. Clocks run through disconnect. Both missing for 90 seconds abandons the game unless timeout occurs first. No PvP undo, local reset or rematch.
+
+## Verification
+
+Clean npm installs in both projects. Production Next 16.5.3 build with strict types, standalone typecheck and ESLint passed. Node 22.22.0 ran 8 frontend tests and 10 PvP tests including real temporary PostgreSQL 18.1. Python 3.14 ran 8 tests including real native Stockfish 17.1 and concurrent Flask requests. All 10 production Chromium cases passed with local Flask, Socket.IO, independent browser sessions, touch emulation at 360/390px, desktop drag, disconnect, promotion and cancellation. Commands are in the [root README](../README.md).
+
+## Boundaries and pending work
+
+- Helium owns the visual redesign, themes and full responsive/accessibility review. No changes to player identity, state transitions or protocol. Physical phones, Safari, Firefox, tablet layout, GUI and production deployments remain unverified.
+- Use npm and set NEXT_PUBLIC_PVP_URL before building. The new protocol needs a coordinated frontend/PvP release and a single live room process. Restart loses rooms. Analytics are best effort and never restore a game. The suspended Flask service stays off.
+- React 18 is deprecated by Next 16. ESLint 9 and transitive glob emit deprecation warnings. python-chess warns about a future asyncio removal on Python 3.14. Review separately before major upgrades.
