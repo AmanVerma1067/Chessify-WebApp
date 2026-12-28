@@ -15,6 +15,7 @@ import {
 
 import { StockfishWorker } from "@/lib/engine/worker"
 import { requestMove } from "@/lib/engine/request"
+import { computeAiTargetDelayMs, remainingWaitMs } from "@/lib/engine/pacing"
 
 export function useAiMatch(enabled: boolean) {
   const [match, setMatch] = useState(() => newMatch("rapid", Date.now()))
@@ -41,12 +42,53 @@ export function useAiMatch(enabled: boolean) {
   useEffect(() => {
     if (!thinking) return
     const controller = new AbortController()
+    const requestedAt = Date.now()
+    let delayTimer: number | undefined
+
     requestMove(match, engine.current, controller.signal, () => {
       if (!controller.signal.aborted) setFallback(match)
     })
-      .then((input) => {
+      .then(async (input) => {
         if (controller.signal.aborted) return
-        const next = play(match, input, "b", Date.now())
+        const preview = play(match, input, "b", Date.now())
+        if (preview === match) throw Error("Illegal response")
+
+        const last = preview.history.at(-1)
+        const now = Date.now()
+        const botRemaining = remaining(match, now).b
+        const pieceCount = preview.game
+          .board()
+          .reduce((count, row) => count + row.filter(Boolean).length, 0)
+
+        const targetDelay = last
+          ? computeAiTargetDelayMs({
+              ply: preview.history.length,
+              remainingMs: botRemaining,
+              move: last,
+              givesCheck: preview.game.inCheck(),
+              isUnlimited: match.mode === "unlimited",
+              pieceCount,
+            })
+          : 0
+
+        const waitMs = remainingWaitMs(targetDelay, now - requestedAt)
+        if (waitMs > 0) {
+          await new Promise<void>((resolve) => {
+            const onAbort = () => {
+              if (delayTimer !== undefined) window.clearTimeout(delayTimer)
+              resolve()
+            }
+            delayTimer = window.setTimeout(() => {
+              controller.signal.removeEventListener("abort", onAbort)
+              resolve()
+            }, waitMs)
+            controller.signal.addEventListener("abort", onAbort, { once: true })
+          })
+        }
+
+        if (controller.signal.aborted) return
+        const committedAt = Date.now()
+        const next = play(match, input, "b", committedAt)
         if (next === match) throw Error("Illegal response")
         setMatch((current) => (current === match ? next : current))
       })
@@ -57,7 +99,10 @@ export function useAiMatch(enabled: boolean) {
         setFailed(paused)
         setMatch((current) => (current === match ? paused : current))
       })
-    return () => controller.abort()
+    return () => {
+      if (delayTimer !== undefined) window.clearTimeout(delayTimer)
+      controller.abort()
+    }
   }, [match, thinking])
 
   function restart(mode: GameMode = match.mode) {
