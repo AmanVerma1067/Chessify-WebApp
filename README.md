@@ -6,7 +6,7 @@ A full-featured web-based chess application built with **Next.js (React)** on th
 
 ## 🌐 Live Demo
 
-- **Frontend:** [chessify.aman1067.xyz](https://chessify.aman1067.xyz/)
+- **Frontend:** [chessify.aman1067.xyz](https://chessify-web-app.vercel.app/)
 - **PvP Backend (Node):** [https://chess-pvp-qhw7.onrender.com](https://chess-pvp-qhw7.onrender.com)
 - **AI Backend (Flask, optional fallback — currently suspended):** [https://chess-backend-tvdo.onrender.com](https://chess-backend-tvdo.onrender.com)
 
