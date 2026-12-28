@@ -42,7 +42,7 @@ test("UCI readiness, recreational settings, move history and promotion", async (
   assert.deepEqual(workers[0].commands, [
     "uci",
     "setoption name UCI_LimitStrength value true",
-    "setoption name UCI_Elo value 1320",
+    "setoption name UCI_Elo value 1700",
     "ucinewgame",
     "isready",
     "position startpos moves e2e4",

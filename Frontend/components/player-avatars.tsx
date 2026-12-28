@@ -112,7 +112,7 @@ export function AmiStrengthDisclosure() {
             <div>
               <p className="text-xs font-semibold text-foreground">Ami’s Configured Strength</p>
               <p className="mt-0.5 font-mono text-sm font-bold text-teal-300 tabular-nums">
-                UCI Elo 1320 <span className="font-sans text-[11px] font-normal text-muted-foreground">(configured limit)</span>
+                UCI Elo 1700 <span className="font-sans text-[11px] font-normal text-muted-foreground">(configured limit)</span>
               </p>
             </div>
             <button
@@ -143,7 +143,7 @@ export function AmiStrengthDisclosure() {
           </dl>
 
           <p className="mt-2.5 border-t border-line pt-2 text-[11px] leading-relaxed text-muted-foreground">
-            1320 is the minimum UCI Elo limit supported by both Stockfish builds — not an independently measured or calibrated rating. No formal Elo benchmark exists in this repo.
+            1700 is the configured Stockfish UCI Elo limit (raised from 1320 so Ami avoids routine 1-move queen blunders while still making human-like inaccuracies). It is not an independently measured or calibrated human-equivalent rating.
           </p>
         </div>
       )}

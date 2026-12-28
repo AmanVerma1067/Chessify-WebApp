@@ -23,7 +23,7 @@ def _close():
 atexit.register(_close)
 
 
-def get_stockfish_move(board: chess.Board, time_limit=0.35, elo=1320):
+def get_stockfish_move(board: chess.Board, time_limit=0.35, elo=1700):
     global _engine
     if not _lock.acquire(timeout=1.0):
         return None

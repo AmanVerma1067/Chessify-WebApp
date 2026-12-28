@@ -235,7 +235,7 @@ test("contextual bot commentary updates after AI reply without duplicates", asyn
   await reveal.click()
   const region = page.getByRole("region", { name: "Ami engine strength details" })
   await expect(region).toBeVisible()
-  await expect(region).toContainText("UCI Elo 1320")
+  await expect(region).toContainText("UCI Elo 1700")
   await expect(region).toContainText("depth 7")
   await expect(region).toContainText("not an independently measured")
   await page.keyboard.press("Escape")

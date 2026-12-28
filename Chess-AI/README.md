@@ -8,7 +8,7 @@ A Python chess backend built with **Flask** and **python-chess**, featuring a PG
 
 - 🌐 Optional Flask fallback API (`POST /get_bot_move`) for the Chessify web app
 - 📘 Opening moves from a local PGN opening book (`assets/openings.pgn`, first 10 full moves)
-- ⚙️ Lazy native **Stockfish 17.1** integration (`UCI_LimitStrength=True`, `UCI_Elo=1320`, `depth=7`, `0.35s` limit)
+- ⚙️ Lazy native **Stockfish 17.1** integration (`UCI_LimitStrength=True`, `UCI_Elo=1700`, `depth=7`, `0.35s` limit)
 - 🤖 Custom Minimax fallback with iterative deepening, alpha-beta pruning, check-aware quiescence search, and bounded cache (`depth=2` / `0.6s` in Flask; public default `depth=3`)
 - 🖥️ Standalone Pygame GUI (`chess_gui.py`) with legal-move highlighting, material balance, animations, and endgame detection
 

@@ -4,7 +4,7 @@ Chessify's web client is built with **Next.js 16 (App Router, Turbopack)**, feat
 
 ## 🚀 Features
 
-- 🧠 **Play vs Ami:** Single-threaded Stockfish.js 19.0.2 Lite Single Web Worker (`UCI_LimitStrength=true`, `UCI_Elo=1320`, `depth 7`, max `350 ms`; configured limit, not an independently measured rating) with bounded presentation pacing (0.6–2.2s), **Reveal strength** disclosure, and optional Flask proxy fallback (`POST /api/chess`)
+- 🧠 **Play vs Ami:** Single-threaded Stockfish.js 19.0.2 Lite Single Web Worker (`UCI_LimitStrength=true`, `UCI_Elo=1700`, `depth 7`, max `350 ms`; configured limit, not an independently measured rating) with bounded presentation pacing (0.6–2.2s), **Reveal strength** disclosure, and optional Flask proxy fallback (`POST /api/chess`)
 - 💬 **Chat with Ami & PvP Chat:** Rule-based contextual commentary in AI mode and live player/spectator chat in PvP mode
 - 🎨 **Board Themes:** Classic Green (`#BBF7D0` / `#15803D`, default), Ocean Blue, Walnut, and Slate persisted via `chessify.boardTheme`
 - 🔊 **Sound Effects:** Lightweight synthesized Web Audio sounds with persistent mute toggle (`chessify.soundMuted`)

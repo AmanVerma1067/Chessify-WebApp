@@ -19,8 +19,8 @@ A full-featured web-based chess application built with **Next.js (React)** on th
 - Primary engine runs directly in the browser via a lazy, single-threaded **Stockfish.js 19.0.2 Lite Single** Web Worker (no backend or external API needed for normal play)
 - Bounded, natural presentation pacing (**0.6–2.2s**, scaled down under 45s and skipped at ≤15s remaining) with immediate calculation and full cancellation on undo, reset, resign, timeout, or navigation
 - Rule-based contextual commentary covering opening, middlegame, endgame, captures, en passant, castling, check, promotion, material swings, and game results
-- Interactive **Reveal strength** disclosure displaying the configured UCI limit (`UCI_Elo 1320`, `depth 7`, max `350 ms`) with an honest note that it is a configured setting rather than an independently calibrated rating
-- Optional Flask fallback (`POST /api/chess` → `POST /get_bot_move`): PGN opening book (first 10 full moves) → lazy native **Stockfish 17.1** (`UCI_Elo 1320`, `depth 7`, `350 ms`) → custom Python alpha-beta **Minimax** (`depth 2`, `600 ms` budget)
+- Interactive **Reveal strength** disclosure displaying the configured UCI limit (`UCI_Elo 1700`, `depth 7`, max `350 ms`) with an honest note that it is a configured setting rather than an independently calibrated human-equivalent rating
+- Optional Flask fallback (`POST /api/chess` → `POST /get_bot_move`): PGN opening book (first 10 full moves) → lazy native **Stockfish 17.1** (`UCI_Elo 1700`, `depth 7`, `350 ms`) → custom Python alpha-beta **Minimax** (`depth 2`, `600 ms` budget)
 - If all engines are unavailable, the AI clock pauses cleanly and offers an explicit **Retry** button (no random move fallbacks)
 - Undo restores the full `chess.js` move stack (preserving threefold repetition / 50-move history) and both player clocks
 
@@ -62,7 +62,7 @@ A full-featured web-based chess application built with **Next.js (React)** on th
 ### AI Backend (Flask, Optional Fallback)
 - 🐍 Flask (Python 3.10+)
 - ♟️ [`python-chess`](https://github.com/niklasf/python-chess) for move generation and board logic
-- ⚙️ Native Stockfish 17.1 (`UCI_LimitStrength=True`, `UCI_Elo=1320`, `depth=7`, `time=0.35s`)
+- ⚙️ Native Stockfish 17.1 (`UCI_LimitStrength=True`, `UCI_Elo=1700`, `depth=7`, `time=0.35s`)
 - 📘 PGN opening book (`assets/openings.pgn`)
 - 🧠 Custom alpha-beta Minimax fallback (iterative deepening, check-aware quiescence, bounded cache; `depth=2` / `600 ms` in Flask, default `depth=3`)
 - 🔁 RESTful API (`POST /get_bot_move`) with strict FEN/history validation
@@ -310,7 +310,7 @@ Deploy **PvP Server** and **Frontend** from the matching `main` commit because t
 ### Known Non-Blocking Notes
 - React 18 emits a deprecation warning under Next.js 16 (review React 19 upgrade separately).
 - Active PvP rooms live in memory and are lost on backend restart.
-- `1320` is the configured UCI Elo minimum limit supported by both Stockfish builds — no empirical rating calibration exists in this repo.
+- `1700` is the configured Stockfish UCI Elo limit (raised from `1320`, whose 1-ply decision depth caused routine queen blunders in testing; `1700` picks at 3 plies while keeping natural inaccuracies). It is not an independently calibrated human-equivalent rating.
 - Next.js 16.5.3 `next dev` auto-generates an untracked `Frontend/AGENTS.md` file locally.
 
 ---

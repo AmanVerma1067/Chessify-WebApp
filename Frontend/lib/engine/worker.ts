@@ -48,7 +48,7 @@ export class StockfishWorker {
       options.some((line) => line.startsWith("option name " + name + " type "))
     if (supports("UCI_LimitStrength") && supports("UCI_Elo")) {
       this.worker.postMessage("setoption name UCI_LimitStrength value true")
-      this.worker.postMessage("setoption name UCI_Elo value 1320")
+      this.worker.postMessage("setoption name UCI_Elo value 1700")
     } else if (supports("Skill Level")) {
       this.worker.postMessage("setoption name Skill Level value 1")
     }
