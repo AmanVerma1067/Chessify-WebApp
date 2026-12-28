@@ -24,15 +24,30 @@ function createStore(pool, log = console.error) {
 
   return {
     recordGameStart(id) {
-      return enqueue(id, "start", "INSERT INTO games (game_id,time_control,result) VALUES ($1,'rapid_10m','in_progress')", [])
+      return enqueue(
+        id,
+        "start",
+        "INSERT INTO games (game_id,time_control,result) VALUES ($1,'rapid_10m','in_progress')",
+        [],
+      )
     },
     recordMove(id, ply, san, fen, ms) {
-      return enqueue(id, "move", `INSERT INTO moves (game_id,ply_number,san,fen_after,time_remaining_ms)
-        VALUES ($1,$2,$3,$4,$5)`, [ply,san,fen,ms])
+      return enqueue(
+        id,
+        "move",
+        `INSERT INTO moves (game_id,ply_number,san,fen_after,time_remaining_ms)
+        VALUES ($1,$2,$3,$4,$5)`,
+        [ply, san, fen, ms],
+      )
     },
     recordGameEnd(id, result, reason) {
-      return enqueue(id, "end", `UPDATE games SET result=$2,termination_reason=$3,updated_at=NOW()
-        WHERE game_id=$1 AND result='in_progress'`, [result,reason])
+      return enqueue(
+        id,
+        "end",
+        `UPDATE games SET result=$2,termination_reason=$3,updated_at=NOW()
+        WHERE game_id=$1 AND result='in_progress'`,
+        [result, reason],
+      )
     },
   }
 }
@@ -51,7 +66,7 @@ function configuredStore() {
       query_timeout: 5000,
       ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: true } : false,
     })
-    pool.on("error", error => console.error("[DB] Idle client error", error.code))
+    pool.on("error", (error) => console.error("[DB] Idle client error", error.code))
     return createStore(pool)
   } catch {
     console.error("[DB] Invalid PostgreSQL configuration. Persistence disabled.")

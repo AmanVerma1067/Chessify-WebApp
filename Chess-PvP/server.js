@@ -10,7 +10,7 @@ function roomCode() {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
   return Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join("")
 }
-const validToken = value => typeof value === "string" && /^[0-9a-f]{64}$/.test(value)
+const validToken = (value) => typeof value === "string" && /^[0-9a-f]{64}$/.test(value)
 
 function createServer({ store = db, now = Date.now, initialMs = 600000 } = {}) {
   const app = express()
@@ -27,8 +27,7 @@ function createServer({ store = db, now = Date.now, initialMs = 600000 } = {}) {
     for (const room of rooms.values()) {
       settle(room, time)
       const age = time - room.lastActivity
-      if ((room.phase === "waiting" && age >= 900000) ||
-          (room.phase === "finished" && age >= 600000)) {
+      if ((room.phase === "waiting" && age >= 900000) || (room.phase === "finished" && age >= 600000)) {
         rooms.delete(room.code)
         io.to(room.code).emit("room-closed", "Room expired")
         io.in(room.code).disconnectSockets(true)
@@ -39,7 +38,7 @@ function createServer({ store = db, now = Date.now, initialMs = 600000 } = {}) {
   timer.unref()
   server.on("close", () => clearInterval(timer))
 
-  io.on("connection", socket => {
+  io.on("connection", (socket) => {
     let room, role, created
     let chatTimes = []
     let eventTimes = []
@@ -48,15 +47,16 @@ function createServer({ store = db, now = Date.now, initialMs = 600000 } = {}) {
       socket.on(event, (data, callback) => {
         const reply = typeof callback === "function" ? callback : () => {}
         const time = now()
-        eventTimes = eventTimes.filter(t => time - t < 1000)
+        eventTimes = eventTimes.filter((t) => time - t < 1000)
         if (eventTimes.length >= 30) return reply({ error: "Too many requests" })
         eventTimes.push(time)
-        if (!data || typeof data !== "object" || Array.isArray(data)) return reply({error:"Invalid request"})
+        if (!data || typeof data !== "object" || Array.isArray(data))
+          return reply({ error: "Invalid request" })
         try {
           reply(handler(data, time))
         } catch (error) {
           console.error("[PvP] Event failed", event, error.name)
-          reply({error:"Request failed"})
+          reply({ error: "Request failed" })
         }
       })
     }
@@ -65,7 +65,9 @@ function createServer({ store = db, now = Date.now, initialMs = 600000 } = {}) {
       if (!validToken(token) || room) return { error: "Invalid session" }
       if (!created) {
         if (rooms.size >= 5000) return { error: "Server busy" }
-        do { created = roomCode() } while (rooms.has(created))
+        do {
+          created = roomCode()
+        } while (rooms.has(created))
         rooms.set(created, new Room(created, token, time, store, initialMs))
       }
       return { roomId: created }
@@ -117,10 +119,11 @@ function createServer({ store = db, now = Date.now, initialMs = 600000 } = {}) {
       })
     }
 
-    member("chat", ({text}, time) => {
-      if (typeof text !== "string" || text.length > 500 || !text.trim()) return { error: "Use 1–500 characters" }
-      chatTimes = chatTimes.filter(t => time - t < 5000)
-      if (chatTimes.length >= 5) return {error:"Please slow down"}
+    member("chat", ({ text }, time) => {
+      if (typeof text !== "string" || text.length > 500 || !text.trim())
+        return { error: "Use 1–500 characters" }
+      chatTimes = chatTimes.filter((t) => time - t < 5000)
+      if (chatTimes.length >= 5) return { error: "Please slow down" }
       chatTimes.push(time)
       const message = { id: randomUUID(), text: text.trim(), color: role, timestamp: time }
       room.messages.push(message)
@@ -143,6 +146,8 @@ function createServer({ store = db, now = Date.now, initialMs = 600000 } = {}) {
 
 if (require.main === module) {
   const port = Number(process.env.PORT || 3001)
-  createServer().server.listen(port, process.env.HOST, () => console.log("Realtime server running on port", port))
+  createServer().server.listen(port, process.env.HOST, () =>
+    console.log("Realtime server running on port", port),
+  )
 }
 module.exports = { createServer }

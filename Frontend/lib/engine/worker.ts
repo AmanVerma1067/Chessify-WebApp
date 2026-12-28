@@ -24,8 +24,11 @@ export class StockfishWorker {
         this.worker.onmessage = null
         this.rejectPending = undefined
       }
-      this.rejectPending = reason => { clear(); reject(reason) }
-      this.worker.onmessage = event => {
+      this.rejectPending = (reason) => {
+        clear()
+        reject(reason)
+      }
+      this.worker.onmessage = (event) => {
         for (const line of String(event.data).trim().split(/\r?\n/)) {
           if (line.startsWith("option ") || line.startsWith(expected)) lines.push(line)
           if (line.startsWith(expected)) {
@@ -41,7 +44,8 @@ export class StockfishWorker {
 
   private async initialize() {
     const options = await this.command("uci", "uciok", 12000)
-    const supports = (name: string) => options.some(line => line.startsWith("option name " + name + " type "))
+    const supports = (name: string) =>
+      options.some((line) => line.startsWith("option name " + name + " type "))
     if (supports("UCI_LimitStrength") && supports("UCI_Elo")) {
       this.worker.postMessage("setoption name UCI_LimitStrength value true")
       this.worker.postMessage("setoption name UCI_Elo value 1320")

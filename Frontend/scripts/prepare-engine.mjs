@@ -12,7 +12,8 @@ for (const [ext, digest] of Object.entries({
 })) {
   const file = "stockfish-19-lite-single." + ext
   const src = join(root, "bin", file)
-  if (createHash("sha256").update(readFileSync(src)).digest("hex") !== digest) throw Error("Unexpected engine asset " + file)
+  if (createHash("sha256").update(readFileSync(src)).digest("hex") !== digest)
+    throw Error("Unexpected engine asset " + file)
   copyFileSync(src, join(dest, file))
 }
 copyFileSync(join(root, "Copying.txt"), join(dest, "COPYING.txt"))

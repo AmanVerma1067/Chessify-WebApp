@@ -1,11 +1,16 @@
 import { parseUci, remaining, type Match } from "@/lib/chess/game"
 import type { StockfishWorker } from "./worker"
 
-export async function requestMove(match: Match, engine: StockfishWorker | null, signal: AbortSignal, onFallback: () => void) {
-  const moves = match.history.map(move => move.lan)
+export async function requestMove(
+  match: Match,
+  engine: StockfishWorker | null,
+  signal: AbortSignal,
+  onFallback: () => void,
+) {
+  const moves = match.history.map((move) => move.lan)
   const legal = match.game.moves({ verbose: true })
   const validate = (uci: string) => {
-    if (!legal.some(m => m.lan === uci)) throw Error("Invalid engine move")
+    if (!legal.some((m) => m.lan === uci)) throw Error("Invalid engine move")
     return parseUci(uci)
   }
   if (engine) {
@@ -25,8 +30,10 @@ export async function requestMove(match: Match, engine: StockfishWorker | null, 
   const timer = setTimeout(cancel, 7000)
   try {
     const response = await fetch("/api/chess", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fen: match.game.fen(), moves }), signal: controller.signal
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fen: match.game.fen(), moves }),
+      signal: controller.signal,
     })
     if (!response.ok) throw Error("Move unavailable")
     return validate((await response.json()).move)

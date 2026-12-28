@@ -4,8 +4,15 @@ export type GameMode = "blitz" | "rapid" | "unlimited"
 export type Promotion = "q" | "r" | "b" | "n"
 export type MoveInput = { from: Square; to: Square; promotion?: Promotion }
 export type Result = {
-  reason: "checkmate" | "stalemate" | "insufficient_material" | "threefold_repetition"
-    | "fifty_move_rule" | "resignation" | "timeout" | "abandoned"
+  reason:
+    | "checkmate"
+    | "stalemate"
+    | "insufficient_material"
+    | "threefold_repetition"
+    | "fifty_move_rule"
+    | "resignation"
+    | "timeout"
+    | "abandoned"
   winner: Color | null
 }
 export type Times = Record<Color, number>
@@ -21,8 +28,15 @@ export type Match = {
 
 export function newMatch(mode: GameMode, now: number): Match {
   const ms = { blitz: 300000, rapid: 600000, unlimited: Infinity }[mode]
-  return { game: new Chess(), history: [], before: [], mode, times: { w: ms, b: ms },
-    startedAt: mode === "unlimited" ? null : now, result: null }
+  return {
+    game: new Chess(),
+    history: [],
+    before: [],
+    mode,
+    times: { w: ms, b: ms },
+    startedAt: mode === "unlimited" ? null : now,
+    result: null,
+  }
 }
 
 export function boardResult(game: Chess): Result | null {
@@ -42,12 +56,16 @@ export function describeResult(result: Result) {
 
 export function parseUci(uci: string): MoveInput {
   if (typeof uci !== "string" || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) throw Error("Invalid move")
-  return { from: uci.slice(0, 2) as Square, to: uci.slice(2, 4) as Square, promotion: uci[4] as Promotion | undefined }
+  return {
+    from: uci.slice(0, 2) as Square,
+    to: uci.slice(2, 4) as Square,
+    promotion: uci[4] as Promotion | undefined,
+  }
 }
 
 export function replay(moves: readonly string[]) {
   const game = new Chess()
-  const history = moves.map(uci => {
+  const history = moves.map((uci) => {
     const move = game.move(parseUci(uci))
     if (move.lan !== uci) throw Error("Invalid promotion")
     return move
@@ -72,15 +90,19 @@ export function expire(match: Match, now: number): Match {
 export function resign(match: Match, side: Color, now: number): Match {
   const current = expire(match, now)
   if (current.result) return current
-  return { ...current, times: remaining(current, now), startedAt: null,
-    result: { reason: "resignation", winner: side === "w" ? "b" : "w" } }
+  return {
+    ...current,
+    times: remaining(current, now),
+    startedAt: null,
+    result: { reason: "resignation", winner: side === "w" ? "b" : "w" },
+  }
 }
 
 // Never mutate an instance exposed to React or an in-flight search.
 export function play(match: Match, input: MoveInput, side: Color, now: number): Match {
   const current = expire(match, now)
   if (current.result || current.game.turn() !== side) return current
-  const { game } = replay(match.history.map(move => move.lan))
+  const { game } = replay(match.history.map((move) => move.lan))
   let move: Move
   try {
     move = game.move(input)
@@ -90,8 +112,15 @@ export function play(match: Match, input: MoveInput, side: Color, now: number): 
   }
   const times = remaining(match, now)
   const result = boardResult(game)
-  return { ...match, game, result, history: [...match.history, move], times,
-    before: [...match.before, times], startedAt: result || match.mode === "unlimited" ? null : now }
+  return {
+    ...match,
+    game,
+    result,
+    history: [...match.history, move],
+    times,
+    before: [...match.before, times],
+    startedAt: result || match.mode === "unlimited" ? null : now,
+  }
 }
 
 export function undoTurn(match: Match, now: number): Match {
@@ -99,6 +128,11 @@ export function undoTurn(match: Match, now: number): Match {
   if (current.result || !current.history.length) return current
   const keep = current.history.length - (current.game.turn() === "w" ? 2 : 1)
   const history = current.history.slice(0, keep)
-  return { ...current, ...replay(history.map(m => m.lan)), before: current.before.slice(0, keep),
-    times: current.before[keep], startedAt: current.mode === "unlimited" ? null : now }
+  return {
+    ...current,
+    ...replay(history.map((m) => m.lan)),
+    before: current.before.slice(0, keep),
+    times: current.before[keep],
+    startedAt: current.mode === "unlimited" ? null : now,
+  }
 }

@@ -13,8 +13,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return fail(405, "method_not_allowed")
   }
   const { fen, moves } = req.body ?? {}
-  if (typeof fen !== "string" || fen.length > 128 ||
-      (moves !== undefined && (!Array.isArray(moves) || moves.length > 12000))) return fail(400, "invalid_position")
+  if (
+    typeof fen !== "string" ||
+    fen.length > 128 ||
+    (moves !== undefined && (!Array.isArray(moves) || moves.length > 12000))
+  )
+    return fail(400, "invalid_position")
   let board: Chess
   try {
     board = moves ? replay(moves).game : new Chess(fen)
@@ -31,8 +35,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   res.once("close", abort)
   try {
     const response = await fetch(url.replace(/\/$/, "") + "/get_bot_move", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fen, moves }), signal: controller.signal, redirect: "error"
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fen, moves }),
+      signal: controller.signal,
+      redirect: "error",
     })
     if (!response.ok) {
       if (response.status === 400 || response.status === 422) return fail(response.status, "invalid_position")
@@ -40,8 +47,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
     const { move, new_fen, source } = await response.json()
     const played = board.move(parseUci(move))
-    if (played.lan !== move || typeof new_fen !== "string" || board.fen() !== new Chess(new_fen).fen() ||
-        !["book", "stockfish", "minimax"].includes(source)) return fail(502, "invalid_engine_response")
+    if (
+      played.lan !== move ||
+      typeof new_fen !== "string" ||
+      board.fen() !== new Chess(new_fen).fen() ||
+      !["book", "stockfish", "minimax"].includes(source)
+    )
+      return fail(502, "invalid_engine_response")
     if (!res.destroyed) res.status(200).json({ move, new_fen: board.fen(), source })
   } catch {
     if (controller.signal.aborted) return fail(504, "fallback_timeout")

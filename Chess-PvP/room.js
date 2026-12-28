@@ -1,7 +1,7 @@
 const { Chess } = require("chess.js")
 const { randomUUID } = require("node:crypto")
 
-const opposite = side => side === "w" ? "b" : "w"
+const opposite = (side) => (side === "w" ? "b" : "w")
 
 function boardResult(game) {
   if (game.isCheckmate()) return { reason: "checkmate", winner: opposite(game.turn()) }
@@ -79,8 +79,14 @@ class Room {
     this.lastActivity = now
     this.result = result
     this.revision++
-    const outcome = result.reason === "abandoned" ? "aborted" :
-      result.winner === "w" ? "1-0" : result.winner === "b" ? "0-1" : "1/2-1/2"
+    const outcome =
+      result.reason === "abandoned"
+        ? "aborted"
+        : result.winner === "w"
+          ? "1-0"
+          : result.winner === "b"
+            ? "0-1"
+            : "1/2-1/2"
     this.store.recordGameEnd(this.gameId, outcome, result.reason)
   }
 
@@ -109,10 +115,14 @@ class Room {
     }
     if (this.game.turn() !== side) return "Out of turn"
     const { from, to, promotion } = payload
-    if (![from, to].every(s => typeof s === "string" && /^[a-h][1-8]$/.test(s)) ||
-        (promotion !== undefined && !["q","r","b","n"].includes(promotion))) return "Invalid move"
-    const legal = this.game.moves({ square: from, verbose: true })
-      .find(move => move.to === to && move.promotion === promotion)
+    if (
+      ![from, to].every((s) => typeof s === "string" && /^[a-h][1-8]$/.test(s)) ||
+      (promotion !== undefined && !["q", "r", "b", "n"].includes(promotion))
+    )
+      return "Invalid move"
+    const legal = this.game
+      .moves({ square: from, verbose: true })
+      .find((move) => move.to === to && move.promotion === promotion)
     if (!legal) return "Illegal move or missing promotion"
     this.times = this.remaining(now)
     this.startedAt = now
@@ -127,10 +137,18 @@ class Room {
 
   snapshot(now) {
     return {
-      roomId: this.code, gameId: this.gameId, revision: this.revision,
-      phase: this.phase, result: this.result, moves: this.moves.slice(), fen: this.game.fen(),
-      lastMove: this.moves.at(-1) ?? null, times: this.remaining(now), serverNow: now,
-      connected: { w: !!this.players.w, b: !!this.players.b }, spectatorCount: this.spectators.size,
+      roomId: this.code,
+      gameId: this.gameId,
+      revision: this.revision,
+      phase: this.phase,
+      result: this.result,
+      moves: this.moves.slice(),
+      fen: this.game.fen(),
+      lastMove: this.moves.at(-1) ?? null,
+      times: this.remaining(now),
+      serverNow: now,
+      connected: { w: !!this.players.w, b: !!this.players.b },
+      spectatorCount: this.spectators.size,
     }
   }
 }
