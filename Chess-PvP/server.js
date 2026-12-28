@@ -1,192 +1,148 @@
-const express = require("express");
-const http = require("http");
-const cors = require("cors");
-const { Server } = require("socket.io");
-const { Chess } = require("chess.js");
-const db = require("./db");
+const express = require("express")
+const http = require("node:http")
+const { randomInt, randomUUID } = require("node:crypto")
+const cors = require("cors")
+const { Server } = require("socket.io")
+const { Room } = require("./room")
+const db = require("./db")
 
-const app = express();
-app.use(cors());
-
-const server = http.createServer(app);
-
-const io = new Server(server, {
-    cors: { origin: "*" }
-});
-
-/*
-Room Structure
-rooms = {
-  roomId: {
-    players: {
-      white: null,
-      black: null
-    },
-    spectators: [],
-    fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-    plyCount: 0
-  }
+function roomCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+  return Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join("")
 }
-*/
-let rooms = {};
-const INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const validToken = value => typeof value === "string" && /^[0-9a-f]{64}$/.test(value)
 
-io.on("connection", (socket) => {
-    console.log("User connected:", socket.id);
+function createServer({ store = db, now = Date.now, initialMs = 600000 } = {}) {
+  const app = express()
+  app.use(cors())
+  const server = http.createServer(app)
+  const io = new Server(server, { cors: { origin: "*" }, maxHttpBufferSize: 8192 })
+  const rooms = new Map()
+  const broadcast = (room, time) => io.to(room.code).emit("game-state", room.snapshot(time))
+  function settle(room, time) {
+    if (room.settle(time)) broadcast(room, time)
+  }
+  function sweep() {
+    const time = now()
+    for (const room of rooms.values()) {
+      settle(room, time)
+      const age = time - room.lastActivity
+      if ((room.phase === "waiting" && age >= 900000) ||
+          (room.phase === "finished" && age >= 600000)) {
+        rooms.delete(room.code)
+        io.to(room.code).emit("room-closed", "Room expired")
+        io.in(room.code).disconnectSockets(true)
+      }
+    }
+  }
+  const timer = setInterval(sweep, 250)
+  timer.unref()
+  server.on("close", () => clearInterval(timer))
 
-    socket.on("join-room", (roomId) => {
-        socket.join(roomId);
-
-        // Initialize room if it doesn't exist
-        if (!rooms[roomId]) {
-            rooms[roomId] = {
-                players: { white: null, black: null },
-                spectators: [],
-                fen: INITIAL_FEN,
-                plyCount: 0
-            };
-            db.recordGameStart(roomId);
-        }
-
-        const room = rooms[roomId];
-
-        // Remove socket from everywhere to handle quick reconnects cleanly
-        if (room.players.white === socket.id) room.players.white = null;
-        if (room.players.black === socket.id) room.players.black = null;
-        room.spectators = room.spectators.filter(id => id !== socket.id);
-
-        // Assign Role Strategy:
-        // 1. If white is empty, assign White
-        // 2. If black is empty, assign Black
-        // 3. Else, assign Spectator
-        let role = "spectator";
-
-        if (!room.players.white) {
-            room.players.white = socket.id;
-            role = "white";
-        } else if (!room.players.black) {
-            room.players.black = socket.id;
-            role = "black";
-        } else {
-            room.spectators.push(socket.id);
-        }
-
-        console.log(`Socket ${socket.id} joined room ${roomId} as ${role}`);
-
-        // Send role to the user
-        socket.emit("role", role);
-
-        // Send latest board state to the newly joined user
-        socket.emit("sync-board", room.fen);
-
-        // Notify others of spectator count
-        io.to(roomId).emit("spectator-count", room.spectators.length);
-
-        // Check if both players are present
-        if (room.players.white && room.players.black) {
-            io.to(roomId).emit("opponent-joined");
-        }
-    });
-
-    socket.on("move", ({ roomId, from, to, promotion }) => {
-        const room = rooms[roomId];
-        if (!room) return;
-
-        // Detect sender's color
-        let senderColor = null;
-        if (room.players.white === socket.id) senderColor = 'w';
-        else if (room.players.black === socket.id) senderColor = 'b';
-
-        if (!senderColor) return; // Spectators cannot move
-
-        const game = new Chess(room.fen);
-        const expectedTurn = game.turn(); // 'w' or 'b'
-
-        // Prevent moving out of turn
-        if (expectedTurn !== senderColor) return;
-
+  io.on("connection", socket => {
+    let room, role, created
+    let chatTimes = []
+    let eventTimes = []
+    // Validate before destructuring. Malformed packets never reach game logic.
+    function handle(event, handler) {
+      socket.on(event, (data, callback) => {
+        const reply = typeof callback === "function" ? callback : () => {}
+        const time = now()
+        eventTimes = eventTimes.filter(t => time - t < 1000)
+        if (eventTimes.length >= 30) return reply({ error: "Too many requests" })
+        eventTimes.push(time)
+        if (!data || typeof data !== "object" || Array.isArray(data)) return reply({error:"Invalid request"})
         try {
-            const result = game.move({ from, to, promotion });
-            if (!result) return; // Invalid move
-
-            room.fen = game.fen();
-            room.plyCount = (room.plyCount || 0) + 1;
-
-            // Optional persistence
-            db.recordMove(roomId, room.plyCount, result.san, room.fen);
-
-            // Check game termination for persistence
-            if (game.isGameOver()) {
-                let outcome = "1/2-1/2";
-                let reason = "draw";
-                if (game.isCheckmate()) {
-                    outcome = game.turn() === "b" ? "1-0" : "0-1";
-                    reason = "checkmate";
-                } else if (game.isStalemate()) {
-                    reason = "stalemate";
-                } else if (game.isThreefoldRepetition()) {
-                    reason = "threefold_repetition";
-                } else if (game.isInsufficientMaterial()) {
-                    reason = "insufficient_material";
-                }
-                db.recordGameEnd(roomId, outcome, reason);
-            }
-
-            // Broadcast move to opponent and spectators
-            socket.to(roomId).emit("opponent-move", { from, to, promotion });
-
-            // Confirm move back to sender
-            socket.emit("move-confirmed", { fen: room.fen });
-
-        } catch (e) {
-            console.log("Invalid move attempted:", e);
+          reply(handler(data, time))
+        } catch (error) {
+          console.error("[PvP] Event failed", event, error.name)
+          reply({error:"Request failed"})
         }
-    });
+      })
+    }
 
-    socket.on("chat", ({ roomId, msg }) => {
-        // Broadcast to everyone EXCEPT the sender (sender adds it locally)
-        socket.to(roomId).emit("chat-received", msg);
-    });
+    handle("create-room", ({ token }, time) => {
+      if (!validToken(token) || room) return { error: "Invalid session" }
+      if (!created) {
+        if (rooms.size >= 5000) return { error: "Server busy" }
+        do { created = roomCode() } while (rooms.has(created))
+        rooms.set(created, new Room(created, token, time, store, initialMs))
+      }
+      return { roomId: created }
+    })
+
+    function sync(time) {
+      return { role, state: room.snapshot(time), messages: room.messages }
+    }
+
+    handle("join-room", ({ roomId, token }, time) => {
+      if (typeof roomId !== "string" || !/^[A-Z0-9]{6}$/.test(roomId) || !validToken(token)) {
+        return { error: "Invalid room code or session" }
+      }
+      const target = rooms.get(roomId)
+      if (!target) return { error: "Room not found or expired" }
+      if (room && room !== target) return { error: "Already in another room" }
+      settle(target, time)
+      if (!room) {
+        room = target
+        const seat = room.join(token, socket.id, time)
+        role = seat.role
+        if (seat.previous && seat.previous !== socket.id) {
+          const old = io.sockets.sockets.get(seat.previous)
+          old?.emit("room-closed", "Session opened in another tab")
+          old?.disconnect(true)
+        }
+        socket.join(roomId)
+        broadcast(room, time)
+      }
+      return sync(time)
+    })
+
+    function member(event, handler) {
+      handle(event, (data, time) => {
+        if (!room || rooms.get(data.roomId) !== room || !socket.rooms.has(room.code)) {
+          return { error: "Join this room first" }
+        }
+        settle(room, time)
+        return handler(data, time)
+      })
+    }
+    member("sync-game", (_, time) => sync(time))
+    for (const action of ["move", "resign"]) {
+      member(action, (data, time) => {
+        const error = room.act(socket.id, action, data, time)
+        if (error) return { error, state: room.snapshot(time) }
+        broadcast(room, time)
+        return { ok: true, revision: room.revision }
+      })
+    }
+
+    member("chat", ({text}, time) => {
+      if (typeof text !== "string" || text.length > 500 || !text.trim()) return { error: "Use 1–500 characters" }
+      chatTimes = chatTimes.filter(t => time - t < 5000)
+      if (chatTimes.length >= 5) return {error:"Please slow down"}
+      chatTimes.push(time)
+      const message = { id: randomUUID(), text: text.trim(), color: role, timestamp: time }
+      room.messages.push(message)
+      if (room.messages.length > 100) room.messages.shift()
+      room.lastActivity = time
+      io.to(room.code).emit("chat-received", message)
+      return { ok: true }
+    })
 
     socket.on("disconnect", () => {
-        console.log("User disconnected:", socket.id);
+      if (!room || rooms.get(room.code) !== room) return
+      const time = now()
+      room.settle(time)
+      room.leave(socket.id, time)
+      broadcast(room, time)
+    })
+  })
+  return { server, io, sweep }
+}
 
-        for (let roomId in rooms) {
-            const room = rooms[roomId];
-            let wasPlayer = false;
-
-            if (room.players.white === socket.id) {
-                room.players.white = null;
-                wasPlayer = true;
-            }
-            if (room.players.black === socket.id) {
-                room.players.black = null;
-                wasPlayer = true;
-            }
-
-            room.spectators = room.spectators.filter(id => id !== socket.id);
-
-            if (wasPlayer) {
-                // Notify the remaining player/spectators that a player left
-                io.to(roomId).emit("opponent-disconnected");
-                if (room.plyCount > 0) {
-                    db.recordGameEnd(roomId, "aborted", "abandoned");
-                }
-            }
-
-            // Update spectator count for remaining users
-            io.to(roomId).emit("spectator-count", room.spectators.length);
-
-            // Clean up empty rooms
-            if (!room.players.white && !room.players.black && room.spectators.length === 0) {
-                console.log("Deleting empty room:", roomId);
-                delete rooms[roomId];
-            }
-        }
-    });
-});
-
-const PORT = process.env.PORT || 3001;
-server.listen(PORT, () => {
-    console.log(`Realtime server running on port ${PORT}`);
-});
+if (require.main === module) {
+  const port = Number(process.env.PORT || 3001)
+  createServer().server.listen(port, process.env.HOST, () => console.log("Realtime server running on port", port))
+}
+module.exports = { createServer }
