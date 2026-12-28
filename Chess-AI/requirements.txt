@@ -1,6 +1,7 @@
-# pygame
-python-chess
-flask
-flask-cors
-stockfish
-gunicorn
+python-chess==1.999
+chess==1.11.2
+Flask==3.1.3
+flask-cors==6.0.5
+gunicorn==27.0.1
+# Used by the optional desktop GUI
+stockfish==5.3.0

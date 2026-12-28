@@ -21,3 +21,9 @@ Baseline build passed with type checks disabled. Eight tsc errors across route p
 5. **P1 Documentation and release checks.** Update setup, notices, APIs and limitations. Run npm clean installs, typecheck, lint, tests, production build, Playwright, Python unittest and local Socket.IO integration. Record omitted checks honestly. Vercel may have pinned pnpm commands. Render remains suspended for Flask. Coordinated frontend and PvP rollout required. In-memory rooms do not survive process restart.
 
 **P2** Defer evaluation tuning, decorative polish and unrelated dependency pruning when expensive. Astra owns all logic and integration. Update handoff at each phase and commit coherent verified units.
+
+## Implementation record
+
+Foundation and phase 1 are integrated. Strict builds and Node rule regressions pass. Resolve all blockers before presenting the final handoff. The clock helpers live with match transitions and the display hook. A separate result module was unnecessary.
+
+Phase 2 uses the verified 19.0.2 browser assets and native Stockfish 17.1. Both advertise the 1320 minimum. Per Aman's update use UCI_LimitStrength, UCI_Elo 1320 and a depth 7 / 350 ms ceiling. Aim at recreational play around 1100–1300 without presenting a measured rating. Keep the Minimax API default depth 3, use depth 2 and 600 ms in Flask. No arbitrary moves. Testing playing strength would require a separate calibration suite.

@@ -1,39 +1,76 @@
-from flask import Flask, request, jsonify
 import chess
+from flask import Flask, request, jsonify
+from flask_cors import CORS
+
 from bot.minimax import find_best_move
 from bot.opening_book import OpeningBook
 from bot.stockfish_bot import get_stockfish_move
-from flask_cors import CORS
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 128 * 1024
 CORS(app)
 book = OpeningBook()
 
-@app.route("/get_bot_move", methods=["POST"])
-def get_bot_move():
-    data = request.json
-    if not data or "fen" not in data:
-        return jsonify({"error": "FEN not provided"}), 400
 
+def error(code, status):
+    return jsonify(error={"code": code}), status
+
+
+@app.errorhandler(413)
+def too_large(_):
+    return error("request_too_large", 413)
+
+
+def position(data):
+    if not isinstance(data, dict) or not isinstance(data.get("fen"), str):
+        raise ValueError
     fen = data["fen"]
+    if len(fen) > 128 or len(fen.split()) != 6:
+        raise ValueError
     board = chess.Board(fen)
+    if not board.is_valid() or board.fen(en_passant="fen") != fen:
+        raise ValueError
+    if "moves" not in data:
+        return board
+    moves = data["moves"]
+    if not isinstance(moves, list) or len(moves) > 12000:
+        raise ValueError
+    replay = chess.Board()
+    for uci in moves:
+        if not isinstance(uci, str) or len(uci) not in (4, 5) or uci == "0000":
+            raise ValueError
+        replay.push_uci(uci)
+    if replay.fen() != board.fen():
+        raise ValueError
+    return replay
 
-    move = None
+
+@app.post("/get_bot_move")
+def get_bot_move():
+    try:
+        board = position(request.get_json(silent=True))
+    except (TypeError, ValueError, IndexError, OverflowError):
+        return error("invalid_position", 400)
+    if board.is_game_over() or board.is_fifty_moves() or board.is_repetition(3):
+        return error("game_over", 422)
+
+    candidates = []
     if board.fullmove_number <= 10:
-        move = book.get_move(board)
-    if move is None:
-        move = get_stockfish_move(board, time_limit=0.5, elo=1800)
-    if move is None:
-        move = find_best_move(board, depth=3)
+        candidates.append(("book", book.get_move))
+    candidates.extend([
+        ("stockfish", get_stockfish_move),
+        ("minimax", lambda b: find_best_move(b, depth=2, time_limit=0.6)),
+    ])
+    for name, choose in candidates:
+        try:
+            move = choose(board.copy())
+            if move and move in board.legal_moves:
+                board.push(move)
+                return jsonify(move=move.uci(), new_fen=board.fen(), source=name)
+        except Exception:
+            app.logger.exception("Move generation failed in %s", name)
+    return error("engine_unavailable", 503)
 
-    board.push(move)
-
-    response = {
-        "move": move.uci(),
-        "new_fen": board.fen()
-    }
-
-    return jsonify(response)
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run()

@@ -41,3 +41,41 @@ test("worker error and offline Flask show retry, without random moves", async ({
   await expect(page.locator(".font-mono.bg-cyan-900")).not.toHaveText("e4")
   await expect(retry).toBeHidden()
 })
+
+test("browser falls back through the real Next proxy to local Flask", async ({page}) => {
+  test.skip(process.env.TEST_FLASK !== "1", "Requires the local Python environment")
+  await page.route("**/*lite-single.js", route => route.abort())
+  await start(page)
+  const response = page.waitForResponse("**/api/chess")
+  await play(page,"a2","a3")
+  const data = await (await response).json()
+  expect(["stockfish","minimax"]).toContain(data.source)
+  await expect(page.locator(".font-mono.bg-cyan-900")).not.toHaveText("a3")
+})
+
+for (const action of ["Undo Last Move", "New Game", "Resign Game"]) {
+  test(action + " cancels a pending fallback", async ({page}) => {
+    await page.route("**/*lite-single.js", route => route.abort())
+    let release!: () => void
+    const pending = new Promise<void>(resolve => { release = resolve })
+    await page.route("**/api/chess", async route => {
+      await pending
+      await route.fulfill({json:{move:"e7e5"}})
+    })
+    await start(page)
+    const request = page.waitForRequest("**/api/chess")
+    await play(page,"e2","e4")
+    await request
+    await page.getByRole("tab",{name:"Controls"}).click()
+    const cancelled = page.waitForEvent("requestfailed", req=>req.url().endsWith("/api/chess"))
+    await page.getByRole("button",{name:action,exact:true}).click()
+    if(action !== "Undo Last Move") {
+      await page.getByRole("alertdialog").getByRole("button",{name:action==="New Game"?"New Game":"Resign",exact:true}).click()
+    }
+    await cancelled
+    release()
+    await expect(page.locator('[data-position="e7"] img')).toBeVisible()
+    if(action==="Resign Game") await expect(page.getByText("Black wins by resignation").first()).toBeVisible()
+    else await expect(page.locator('[data-position="e2"] img')).toBeVisible()
+  })
+}
