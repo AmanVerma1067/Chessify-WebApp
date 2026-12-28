@@ -1,6 +1,6 @@
 import { Chess, type Color, type Move, type Square } from "chess.js"
 
-export type GameMode = "blitz" | "rapid" | "unlimited"
+export type GameMode = "blitz" | "rapid" | "practice" | "unlimited"
 export type Promotion = "q" | "r" | "b" | "n"
 export type MoveInput = { from: Square; to: Square; promotion?: Promotion }
 export type Result = {
@@ -27,7 +27,7 @@ export type Match = {
 }
 
 export function newMatch(mode: GameMode, now: number): Match {
-  const ms = { blitz: 300000, rapid: 600000, unlimited: Infinity }[mode]
+  const ms = { blitz: 300000, rapid: 600000, practice: 900000, unlimited: Infinity }[mode]
   return {
     game: new Chess(),
     history: [],
@@ -117,7 +117,7 @@ export function play(match: Match, input: MoveInput, side: Color, now: number): 
     game,
     result,
     history: [...match.history, move],
-    times,
+    times: match.mode === "practice" ? { ...times, [side]: times[side] + 10000 } : times,
     before: [...match.before, times],
     startedAt: result || match.mode === "unlimited" ? null : now,
   }

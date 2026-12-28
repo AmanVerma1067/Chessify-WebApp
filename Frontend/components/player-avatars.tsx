@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react"
 import { ChevronDown, Info, X } from "lucide-react"
+import { presets } from "@/lib/engine/worker"
+import { useGame } from "./game-context"
 import { cn } from "@/lib/utils"
 
 export function AmiAvatar({ className }: { className?: string }) {
@@ -63,6 +65,7 @@ export function HumanAvatar({
 }
 
 export function AmiStrengthDisclosure() {
+  const { difficulty } = useGame()
   const [open, setOpen] = useState(false)
   const panelId = useId()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -112,7 +115,7 @@ export function AmiStrengthDisclosure() {
             <div>
               <p className="text-xs font-semibold text-foreground">Ami’s Configured Strength</p>
               <p className="mt-0.5 font-mono text-sm font-bold text-teal-300 tabular-nums">
-                UCI Elo 1700 <span className="font-sans text-[11px] font-normal text-muted-foreground">(configured limit)</span>
+                UCI Elo {presets[difficulty]} <span className="font-sans text-[11px] font-normal text-muted-foreground">(configured limit)</span>
               </p>
             </div>
             <button
@@ -143,7 +146,7 @@ export function AmiStrengthDisclosure() {
           </dl>
 
           <p className="mt-2.5 border-t border-line pt-2 text-[11px] leading-relaxed text-muted-foreground">
-            1700 is the configured Stockfish UCI Elo limit (raised from 1320 so Ami avoids routine 1-move queen blunders while still making human-like inaccuracies). It is not an independently measured or calibrated human-equivalent rating.
+            {difficulty} applies from the next Stockfish search. Book and Minimax ignore this limit. It is not an independently measured or calibrated human-equivalent rating.
           </p>
         </div>
       )}

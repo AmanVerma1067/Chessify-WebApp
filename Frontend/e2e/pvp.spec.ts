@@ -18,6 +18,7 @@ test("mobile Black, spectator, refresh, chat, underpromotion and resignation", a
   const guest = await browser.newPage()
   const errors: string[] = []
   const pages = [white, black, guest]
+  for (const page of pages) page.on("worker", worker => errors.push(worker.url()))
   for (const page of pages) page.on("pageerror", (error) => errors.push(error.message))
   try {
     const url = await create(white)

@@ -69,3 +69,11 @@ test("deadline wins over delayed actions, unlimited never expires, resignation i
   assert.deepEqual(over.result, { winner: "b", reason: "resignation" })
   assert.equal(play(over, parseUci("e7e5"), "b", 4000), over)
 })
+test("15+10 credits legal moves only and restores pre-increment times", () => {
+  const start = newMatch("practice", 0)
+  const one = play(start, parseUci("e2e4"), "w", 3000)
+  const two = play(one, parseUci("e7e5"), "b", 7000)
+  assert.deepEqual(two.times, {w:907000,b:906000})
+  assert.deepEqual(undoTurn(two, 8000).times, {w:897000,b:900000})
+  assert.equal(play(start, parseUci("e2e4"), "w", 900000).result.reason, "timeout")
+})

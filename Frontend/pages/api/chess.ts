@@ -2,6 +2,8 @@ import type { NextApiRequest, NextApiResponse } from "next"
 import { Chess } from "chess.js"
 import { parseUci, replay } from "@/lib/chess/game"
 
+import { isDifficulty } from "@/lib/engine/worker"
+
 export const config = { api: { bodyParser: { sizeLimit: "128kb" } } }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -12,7 +14,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.setHeader("Allow", "POST")
     return fail(405, "method_not_allowed")
   }
-  const { fen, moves } = req.body ?? {}
+  const { fen, moves, difficulty = "Balanced" } = req.body ?? {}
+  if (!isDifficulty(difficulty)) return fail(400, "invalid_difficulty")
   if (
     typeof fen !== "string" ||
     fen.length > 128 ||
@@ -37,7 +40,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const response = await fetch(url.replace(/\/$/, "") + "/get_bot_move", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fen, moves }),
+      body: JSON.stringify({ fen, moves, difficulty }),
       signal: controller.signal,
       redirect: "error",
     })

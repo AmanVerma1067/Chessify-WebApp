@@ -18,6 +18,12 @@ import PromotionDialog from "@/components/promotion-dialog"
 import { GameSoundEffects } from "@/components/sound-effects"
 import { cn } from "@/lib/utils"
 
+import dynamic from "next/dynamic"
+import { useState } from "react"
+import CoachBoard from "./coach-board"
+
+const Review = dynamic(() => import("./review"))
+
 interface ChessGameProps {
   mode?: "ai" | "pvp"
   gameId?: string
@@ -25,10 +31,14 @@ interface ChessGameProps {
 }
 
 function ChessGameContent({ onHome }: ChessGameProps) {
+  const [coach, setCoach] = useState(false)
   const isMobile = useMediaQuery("(max-width: 768px)")
   const backend = isMobile ? TouchBackend : HTML5Backend
 
   const {
+    reviewing, setReviewing, history, result,
+    difficulty,
+    chooseDifficulty,
     engineError,
     retryEngine,
     usingFallback,
@@ -52,6 +62,8 @@ function ChessGameContent({ onHome }: ChessGameProps) {
   if (gameType === "pvp" && (phase === "waiting" || connection === "failed")) {
     return <RoomStatus />
   }
+
+  if (reviewing) return <DndProvider backend={backend}><Review /></DndProvider>
 
   const topSide = boardFlipped ? "w" : "b"
   const bottomSide = boardFlipped ? "b" : "w"
@@ -161,6 +173,20 @@ function ChessGameContent({ onHome }: ChessGameProps) {
                         : "border-transparent bg-transparent text-muted-foreground",
                 )}
               >
+                {result && history.length > 0 ? (
+                  <button className="h-10 rounded-lg bg-emerald-950 px-3 text-emerald-200" onClick={() => setReviewing(true)}>Open review</button>
+                ) : !engineError && (
+                  <select aria-label="Ami difficulty" value={difficulty} onChange={event => chooseDifficulty(event.target.value)}
+                    className="mr-2 h-9 rounded-lg border border-line bg-surface-panel px-2 font-semibold text-emerald-300">
+                    <option>Easy</option><option>Balanced</option><option>Challenge</option>
+                  </select>
+                )}
+                {!result && !engineError && !usingFallback && (
+                  <button aria-pressed={coach} onClick={() => setCoach(!coach)}
+                    className="mr-2 h-9 rounded-lg border border-line px-2 aria-pressed:border-emerald-500 aria-pressed:bg-emerald-950 aria-pressed:text-emerald-200">
+                    Coach
+                  </button>
+                )}
                 {engineError ? (
                   <>
                     <span className="flex items-center gap-1.5">
@@ -192,7 +218,8 @@ function ChessGameContent({ onHome }: ChessGameProps) {
             )}
 
             <PlayerBar side={topSide} />
-            <Chessboard />
+            {gameType === "ai" && coach && !result && game.turn() === "w"
+              ? <CoachBoard key={game.fen()} /> : <Chessboard />}
             <PlayerBar side={bottomSide} />
           </section>
 

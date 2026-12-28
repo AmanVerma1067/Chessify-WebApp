@@ -8,7 +8,7 @@ A Python chess backend built with **Flask** and **python-chess**, featuring a PG
 
 - 🌐 Optional Flask fallback API (`POST /get_bot_move`) for the Chessify web app
 - 📘 Opening moves from a local PGN opening book (`assets/openings.pgn`, first 10 full moves)
-- ⚙️ Lazy native **Stockfish 17.1** integration (`UCI_LimitStrength=True`, `UCI_Elo=1700`, `depth=7`, `0.35s` limit)
+- ⚙️ Lazy native **Stockfish 17.1** integration (`UCI_LimitStrength=True`, `UCI_Elo=1320/1700/2000`, `depth=7`, `0.35s` limit)
 - 🤖 Custom Minimax fallback with iterative deepening, alpha-beta pruning, check-aware quiescence search, and bounded cache (`depth=2` / `0.6s` in Flask; public default `depth=3`)
 - 🖥️ Standalone Pygame GUI (`chess_gui.py`) with legal-move highlighting, material balance, animations, and endgame detection
 
@@ -92,10 +92,13 @@ Set `REQUIRE_NATIVE=1` to require a native Stockfish result.
 
 ## 🔌 API Contract (`POST /get_bot_move`)
 
-Accepts `{ "fen": "<6-field FEN>", "moves": ["e2e4", ...] }` (`moves` optional, preserves repetition history). Returns `{ "move", "new_fen", "source" }` where `source` is `"book"`, `"stockfish"`, or `"minimax"`. Errors return `{ "error": { "code": "..." } }` with `400` (invalid position), `422` (game over), or `503` (engine unavailable).
+Accepts `{ "fen": "<6-field FEN>", "difficulty": "Balanced", "moves": ["e2e4", ...] }` (`moves` optional, preserves repetition history). Returns `{ "move", "new_fen", "source" }` where `source` is `"book"`, `"stockfish"`, or `"minimax"`. Errors return `{ "error": { "code": "..." } }` with `400` (invalid position), `422` (game over), or `503` (engine unavailable).
 
 ---
 
 ## 📜 Licensing
 
 Native Stockfish licensing and source are in [stockfish/](stockfish/README.md) (GPLv3).
+
+
+The optional difficulty is case-sensitive. Easy sets UCI_Elo 1320, Balanced (default) 1700 and Challenge 2000. Other values return HTTP 400 before the opening book is consulted. These settings are engine limits with no verified human rating equivalence. The native engine receives per-request options under the existing lock. Missing strength controls or an unsupported range allow Minimax to take over. Neither the opening book nor Minimax varies with difficulty. Coaching and review use browser WASM only.

@@ -13,11 +13,26 @@ import {
   type MoveInput,
 } from "@/lib/chess/game"
 
-import { StockfishWorker } from "@/lib/engine/worker"
+import { StockfishWorker, isDifficulty, type Difficulty } from "@/lib/engine/worker"
 import { requestMove } from "@/lib/engine/request"
 import { computeAiTargetDelayMs, remainingWaitMs } from "@/lib/engine/pacing"
 
 export function useAiMatch(enabled: boolean) {
+  const [difficulty, setDifficulty] = useState<Difficulty>(() => {
+    try {
+      const saved = enabled && localStorage.getItem("ami-difficulty")
+      if (isDifficulty(saved)) return saved
+    } catch { /* Storage can be blocked. */ }
+    return "Balanced"
+  })
+  // A search owns its preset through fallback and presentation delay.
+  const nextDifficulty = useRef(difficulty)
+  function chooseDifficulty(value: string) {
+    if (!enabled || !isDifficulty(value)) return
+    nextDifficulty.current = value
+    setDifficulty(value)
+    try { localStorage.setItem("ami-difficulty", value) } catch { /* Session only. */ }
+  }
   const [match, setMatch] = useState(() => newMatch("rapid", Date.now()))
   const [failed, setFailed] = useState<Match | null>(null)
   const engine = useRef<StockfishWorker | null>(null)
@@ -45,7 +60,7 @@ export function useAiMatch(enabled: boolean) {
     const requestedAt = Date.now()
     let delayTimer: number | undefined
 
-    requestMove(match, engine.current, controller.signal, () => {
+    requestMove(match, engine.current, controller.signal, nextDifficulty.current, () => {
       if (!controller.signal.aborted) setFallback(match)
     })
       .then(async (input) => {
@@ -117,6 +132,8 @@ export function useAiMatch(enabled: boolean) {
   }
   return {
     match,
+    difficulty,
+    chooseDifficulty,
     thinking,
     error,
     restart,
