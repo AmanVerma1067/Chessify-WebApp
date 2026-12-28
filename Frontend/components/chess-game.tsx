@@ -15,6 +15,7 @@ import PlayerBar from "@/components/material-display"
 import { GameProvider, useGame } from "@/components/game-context"
 import GameStatusPopup from "@/components/game-status-popup"
 import PromotionDialog from "@/components/promotion-dialog"
+import { GameSoundEffects } from "@/components/sound-effects"
 import { cn } from "@/lib/utils"
 
 interface ChessGameProps {
@@ -204,6 +205,7 @@ function ChessGameContent({ onHome }: ChessGameProps) {
         </main>
 
         <Footer />
+        <GameSoundEffects />
         <GameStatusPopup onHome={onHome} />
         <PromotionDialog
           isOpen={!!pendingPromotion}
