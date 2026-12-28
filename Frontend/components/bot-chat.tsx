@@ -3,145 +3,189 @@
 import { useState, useEffect, useRef } from "react"
 import { useGame } from "@/components/game-context"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Loader2, Bot, AlertCircle, Send, Users } from "lucide-react"
-import { motion } from "framer-motion"
+import { Bot, Loader2, Send, Users } from "lucide-react"
+import { cn } from "@/lib/utils"
 
-const replies = ["Interesting move.", "Let’s see where this goes.", "Thinking ahead…", "Your turn! Make it count.", "Let’s keep the game going."]
+const replies = [
+  "Interesting move.",
+  "Let’s see where this goes.",
+  "Thinking ahead…",
+  "Your turn! Make it count.",
+  "Let’s keep the game going.",
+]
+
+function getSenderLabel(color?: string) {
+  if (color === "w") return "White"
+  if (color === "b") return "Black"
+  return "Spectator"
+}
 
 export default function BotChat() {
-  const { botThinking, history, status, result, inCheck, gameType, pvpChatMessages, sendChat, connection, assignedColor, game } = useGame()
+  const {
+    botThinking,
+    history,
+    status,
+    result,
+    inCheck,
+    gameType,
+    pvpChatMessages,
+    sendChat,
+    connection,
+    assignedColor,
+    game,
+  } = useGame()
   const [sending, setSending] = useState(false)
   const [pvpInput, setPvpInput] = useState("")
   const scrollAreaRef = useRef<HTMLDivElement>(null)
-  const messages = gameType === "pvp"
-    ? pvpChatMessages.map(m => ({ ...m, sender: "pvp" }))
-    : ["Hello! I’m Chessify AI. Ready to play?",
-      ...history.filter(move => move.color === "b").map((move, index) => move.san + " — " + replies[index % replies.length]),
-      ...(result ? [status] : inCheck ? [(game.turn() === "w" ? "White" : "Black") + " is in check."] : [])
-    ].slice(-6).map((text, id) => ({ id, text, sender: "bot", timestamp: 0, color: "" }))
 
-  // Auto-scroll
+  const messages =
+    gameType === "pvp"
+      ? pvpChatMessages.map((m) => ({ ...m, sender: "pvp" as const }))
+      : [
+          "Hello! I’m Chessify AI. Ready to play?",
+          ...history
+            .filter((move) => move.color === "b")
+            .map((move, index) => `${move.san} — ${replies[index % replies.length]}`),
+          ...(result
+            ? [status]
+            : inCheck
+              ? [`${game.turn() === "w" ? "White" : "Black"} is in check.`]
+              : []),
+        ]
+          .slice(-6)
+          .map((text, id) => ({ id, text, sender: "bot" as const, timestamp: 0, color: "" }))
+
   useEffect(() => {
     const viewport = scrollAreaRef.current?.querySelector(
-      "[data-radix-scroll-area-viewport]"
+      "[data-radix-scroll-area-viewport]",
     ) as HTMLDivElement | null
     if (viewport) viewport.scrollTop = viewport.scrollHeight
-  }, [messages.length, history, pvpChatMessages, botThinking])
-
-  const getSenderLabel = (color?: string) => {
-    if (color === "w") return "White"
-    if (color === "b") return "Black"
-    return "Spectator"
-  }
+  }, [messages.length, history.length, pvpChatMessages.length, botThinking])
 
   const handleSendChat = async () => {
-    if (sending || !pvpInput.trim()) return
+    const trimmed = pvpInput.trim()
+    if (sending || !trimmed) return
+    const submitted = pvpInput
     setSending(true)
-    if (await sendChat(pvpInput.trim())) setPvpInput(value => value === pvpInput ? "" : value)
+    if (await sendChat(trimmed)) {
+      setPvpInput((value) => (value === submitted ? "" : value))
+    }
     setSending(false)
   }
 
   return (
-    <motion.div
-      className="h-full flex flex-col"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-    >
-      <div className="flex items-center mb-3">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="mb-2 flex items-center gap-2 px-1">
         {gameType === "pvp" ? (
-          <Users className="h-6 w-6 text-slate-300 mr-2" />
+          <Users className="h-4 w-4 text-muted-foreground" />
         ) : (
-          <Bot className="h-6 w-6 text-slate-300 mr-2" />
+          <Bot className="h-4 w-4 text-muted-foreground" />
         )}
-        <h3 className="text-xl font-semibold text-slate-100">
-          {gameType === "pvp" ? "Player Chat" : "AI Analysis"}
-        </h3>
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {gameType === "pvp" ? "Room Chat" : "AI Commentary"}
+        </h2>
       </div>
 
       <ScrollArea
         ref={scrollAreaRef}
-        className="flex-grow border rounded-md p-4 bg-slate-900/50 border-slate-800"
+        className="h-[220px] min-h-0 flex-1 rounded-lg border border-line bg-background/70 p-3 lg:h-auto"
       >
-        <div className="space-y-4">
+        <div className="space-y-2.5">
           {messages.length === 0 && gameType === "pvp" && (
-            <p className="text-slate-500 text-center text-sm py-4">
-              Chat with your opponent here!
-            </p>
+            <div className="flex min-h-[140px] items-center justify-center text-center">
+              <p className="text-xs text-muted-foreground">
+                No messages yet. Say hello to the room.
+              </p>
+            </div>
           )}
-          {messages.map((message) => (
-            <motion.div
-              key={message.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-              className={`p-3 rounded-lg max-w-[90%] ${message.sender === "bot"
-                ? "ml-auto bg-slate-800 border border-slate-700"
-                : message.sender === "pvp"
-                  ? message.color === assignedColor
-                    ? "ml-auto bg-slate-700 border border-slate-600"
-                    : "bg-slate-800 border border-slate-700"
-                  : "bg-slate-800/80 border border-slate-700"
-                }`}
-            >
-              <div className="flex items-start space-x-2">
-                {message.sender === "pvp" ? (
-                  <Users className="h-4 w-4 text-slate-400 mt-0.5 flex-shrink-0" />
-                ) : message.sender === "bot" ? (
-                  <Bot className="h-4 w-4 text-slate-400 mt-0.5 flex-shrink-0" />
-                ) : (
-                  <AlertCircle className="h-4 w-4 text-slate-500 mt-0.5 flex-shrink-0" />
+
+          {messages.map((message) => {
+            const isOwnPvp = message.sender === "pvp" && message.color === assignedColor
+            return (
+              <div
+                key={message.id}
+                className={cn(
+                  "max-w-[92%] rounded-lg border px-3 py-2 text-sm",
+                  message.sender === "bot"
+                    ? "border-line bg-surface-elevated text-foreground/90"
+                    : isOwnPvp
+                      ? "ml-auto border-primary/30 bg-emerald-950/35 text-foreground"
+                      : "border-line bg-surface-elevated text-foreground/90",
                 )}
-                <div className="flex-1">
-                  {message.sender === "pvp" && (
-                    <p className="text-xs text-slate-400 mb-0.5 font-medium">
+              >
+                {message.sender === "pvp" && (
+                  <div className="mb-1 flex items-center justify-between gap-3">
+                    <span
+                      className={cn(
+                        "text-[11px] font-semibold",
+                        message.color === "w"
+                          ? "text-foreground"
+                          : message.color === "b"
+                            ? "text-muted-foreground"
+                            : "text-emerald-400",
+                      )}
+                    >
                       {getSenderLabel(message.color)}
-                    </p>
-                  )}
-                  <p className="text-base leading-relaxed text-slate-100">{message.text}</p>
-                  <p className="text-xs text-slate-500 mt-1">{message.timestamp ? new Date(message.timestamp).toLocaleTimeString() : null}</p>
-                </div>
+                    </span>
+                    {message.timestamp > 0 && (
+                      <span className="text-[10px] text-muted-foreground tabular-nums">
+                        {new Date(message.timestamp).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                    )}
+                  </div>
+                )}
+                <p className="break-words leading-relaxed">{message.text}</p>
               </div>
-            </motion.div>
-          ))}
+            )
+          })}
 
           {botThinking && gameType === "ai" && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="flex items-center space-x-3 p-3 bg-slate-800/50 rounded-lg border border-slate-700"
-            >
-              <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
-              <span className="text-base text-slate-300">AI is thinking...</span>
-            </motion.div>
+            <div className="flex items-center gap-2 rounded-lg border border-line bg-surface-elevated px-3 py-2 text-xs text-muted-foreground">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+              <span>AI is thinking…</span>
+            </div>
           )}
         </div>
       </ScrollArea>
 
-      {gameType === "pvp" ? (
-        <div className="mt-3 flex gap-2">
+      {gameType === "pvp" && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void handleSendChat()
+          }}
+          className="mt-2.5 flex gap-2"
+        >
+          <label htmlFor="pvp-chat-input" className="sr-only">
+            Chat message
+          </label>
           <input
+            id="pvp-chat-input"
             type="text"
-            placeholder={assignedColor === "spectator" ? "Spectating — type to chat..." : "Type a message..."}
-            maxLength={500} disabled={connection !== "online"}
+            placeholder={
+              assignedColor === "spectator"
+                ? "Spectating — type to chat..."
+                : "Type a message..."
+            }
+            maxLength={500}
+            disabled={connection !== "online"}
             value={pvpInput}
             onChange={(e) => setPvpInput(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleSendChat()}
-            className="flex-1 px-3 py-2 rounded-md bg-slate-800 border border-slate-700 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-slate-500"
+            className="h-10 min-w-0 flex-1 rounded-md border border-line bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           />
           <button
-            onClick={handleSendChat}
-            aria-label="Send message" disabled={sending || !pvpInput.trim() || connection !== "online"}
-            className="px-3 py-2 bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-slate-100 rounded-md transition-colors border border-slate-600"
+            type="submit"
+            aria-label="Send message"
+            disabled={sending || !pvpInput.trim() || connection !== "online"}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-line-strong bg-surface-elevated text-foreground transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
           >
             <Send className="h-4 w-4" />
           </button>
-        </div>
-      ) : (
-        <div className="mt-3 p-2 bg-slate-800/50 rounded text-xs text-slate-400 text-center border border-slate-700">
-          Chessify AI
-        </div>
+        </form>
       )}
-    </motion.div>
+    </div>
   )
 }

@@ -1,18 +1,21 @@
 "use client"
+
+import { MotionConfig } from "framer-motion"
 import { DndProvider } from "react-dnd"
 import { HTML5Backend } from "react-dnd-html5-backend"
 import { TouchBackend } from "react-dnd-touch-backend"
+import { AlertTriangle, Loader2, WifiOff } from "lucide-react"
 import { useMediaQuery } from "@/hooks/use-media-query"
-import RoomStatus from "./room-status"
-import { formatTime } from "@/lib/utils"
+import RoomStatus from "@/components/room-status"
 import Navbar from "@/components/navbar"
 import Chessboard from "@/components/chessboard"
 import RightPanel from "@/components/right-panel"
 import Footer from "@/components/footer"
-import MaterialDisplay from "@/components/material-display"
+import PlayerBar from "@/components/material-display"
 import { GameProvider, useGame } from "@/components/game-context"
 import GameStatusPopup from "@/components/game-status-popup"
 import PromotionDialog from "@/components/promotion-dialog"
+import { cn } from "@/lib/utils"
 
 interface ChessGameProps {
   mode?: "ai" | "pvp"
@@ -25,67 +28,181 @@ function ChessGameContent({ onHome }: ChessGameProps) {
   const backend = isMobile ? TouchBackend : HTML5Backend
 
   const {
-    engineError, retryEngine, usingFallback, botThinking,
+    engineError,
+    retryEngine,
+    usingFallback,
+    botThinking,
     pendingPromotion,
-
     handlePromotion,
     cancelPromotion,
     game,
     gameType,
-    assignedColor, phase, connection, roomError, timeWhite, timeBlack, spectatorCount, status, pendingAction,
+    boardFlipped,
+    assignedColor,
+    phase,
+    connection,
+    roomError,
+    opponentConnected,
+    spectatorCount,
+    status,
+    pendingAction,
   } = useGame()
 
-  if (gameType === "pvp" && (phase === "waiting" || connection === "failed")) return <RoomStatus />
+  if (gameType === "pvp" && (phase === "waiting" || connection === "failed")) {
+    return <RoomStatus />
+  }
 
-  const currentTurn = game.turn() // 'w' or 'b'
-  const isMyTurn = gameType === "pvp" && assignedColor === currentTurn
+  const topSide = boardFlipped ? "w" : "b"
+  const bottomSide = boardFlipped ? "b" : "w"
+  const currentTurn = game.turn()
+  const isMyTurn = gameType === "pvp" && assignedColor === currentTurn && phase === "active"
   const turnLabel = currentTurn === "w" ? "White" : "Black"
+
+  const pvpStatusText =
+    phase === "finished"
+      ? status
+      : pendingAction
+        ? "Confirming…"
+        : assignedColor === "spectator"
+          ? `${turnLabel}'s turn`
+          : isMyTurn
+            ? "Your Turn"
+            : "Opponent's Turn"
+
+  const roleBadge =
+    assignedColor === "w"
+      ? "You: White"
+      : assignedColor === "b"
+        ? "You: Black"
+        : "Spectating"
 
   return (
     <DndProvider backend={backend}>
-      <div className="flex flex-col min-h-screen bg-slate-950">
+      <div className="flex min-h-dvh flex-col bg-surface text-foreground">
         <Navbar onHome={onHome} />
-        <div className="flex flex-col md:flex-row flex-1 gap-4 p-4 max-w-7xl mx-auto w-full">
-          <div className="w-full md:w-3/5 space-y-4">
-            <MaterialDisplay />
 
-            {/* PvP turn indicator */}
-            {gameType === "pvp" && (
-              <div className={`flex items-center justify-between px-4 py-2.5 rounded-lg border transition-colors duration-300 ${isMyTurn
-                  ? "bg-emerald-950/40 border-emerald-800/60 text-emerald-300"
-                  : "bg-slate-800/60 border-slate-700 text-slate-400"
-                }`}>
-                <div className="flex items-center gap-2">
-                  <span className={`inline-block w-2 h-2 rounded-full ${isMyTurn ? "bg-emerald-400 animate-pulse" : "bg-slate-500"}`} />
-                  <span className="text-sm font-medium">
-                    {phase === "finished" ? status : pendingAction ? "Confirming…" : assignedColor === "spectator"
-                      ? `${turnLabel}'s turn`
-                      : isMyTurn
-                        ? "Your Turn"
-                        : "Opponent's Turn"}
-                  </span>
+        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-2.5 pb-6 pt-3 sm:px-5 sm:pt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 lg:px-6 xl:grid-cols-[minmax(0,1fr)_390px]">
+          <section
+            aria-label="Game board"
+            className="mx-auto flex w-full max-w-[min(640px,calc(100dvh-208px))] min-w-[min(100%,300px)] flex-col gap-2"
+          >
+            {/* Compact contextual status strip */}
+            {gameType === "pvp" ? (
+              <div className="space-y-1.5">
+                <div
+                  className={cn(
+                    "flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium",
+                    isMyTurn
+                      ? "border-primary/40 bg-emerald-950/35 text-emerald-300"
+                      : "border-line bg-surface-panel text-muted-foreground",
+                  )}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "h-2 w-2 rounded-full",
+                        isMyTurn ? "bg-emerald-400" : "bg-muted-foreground/60",
+                      )}
+                    />
+                    <span>{pvpStatusText}</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                    <span className="font-medium text-foreground/85">{roleBadge}</span>
+                    <span className="tabular-nums">
+                      {spectatorCount === 1 ? "1 spectator" : `${spectatorCount} spectators`}
+                    </span>
+                  </div>
                 </div>
-                <span className="text-xs text-slate-500">
-                  {assignedColor === "w" ? "You: White" : assignedColor === "b" ? "You: Black" : "Spectating"}
-                </span>
+
+                {connection !== "online" && (
+                  <p
+                    role="status"
+                    className="flex items-center gap-2 rounded-md border border-amber-500/35 bg-amber-950/35 px-3 py-1.5 text-xs font-medium text-amber-200"
+                  >
+                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                    Reconnecting…
+                  </p>
+                )}
+
+                {phase === "active" && !opponentConnected && (
+                  <p
+                    role="status"
+                    className="flex items-center gap-2 rounded-md border border-red-500/35 bg-red-950/35 px-3 py-1.5 text-xs font-medium text-red-200"
+                  >
+                    <WifiOff className="h-3.5 w-3.5 shrink-0" />
+                    {assignedColor === "spectator" ? "Player" : "Opponent"} disconnected. Clocks keep running.
+                  </p>
+                )}
+
+                {roomError && (
+                  <p
+                    role="alert"
+                    className="flex items-center gap-2 rounded-md border border-red-500/45 bg-red-950/45 px-3 py-1.5 text-xs font-medium text-red-200"
+                  >
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    {roomError}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div
+                role="status"
+                aria-live="polite"
+                className={cn(
+                  "flex min-h-[30px] items-center justify-between rounded-lg border px-3 py-1 text-xs font-medium transition-colors",
+                  engineError
+                    ? "border-red-500/45 bg-red-950/45 text-red-200"
+                    : usingFallback
+                      ? "border-amber-500/35 bg-amber-950/30 text-amber-200"
+                      : botThinking
+                        ? "border-primary/30 bg-emerald-950/25 text-emerald-200"
+                        : "border-transparent bg-transparent text-muted-foreground",
+                )}
+              >
+                {engineError ? (
+                  <>
+                    <span className="flex items-center gap-1.5">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                      AI unavailable. Clock paused.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={retryEngine}
+                      className="rounded border border-red-400/50 bg-red-900/50 px-2.5 py-0.5 text-xs font-semibold text-white transition-colors hover:bg-red-800/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      Retry
+                    </button>
+                  </>
+                ) : usingFallback ? (
+                  <span className="flex items-center gap-1.5">
+                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                    Trying the backup engine…
+                  </span>
+                ) : botThinking ? (
+                  <span className="flex items-center gap-1.5">
+                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                    AI is thinking…
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">{status}</span>
+                )}
               </div>
             )}
 
-            {gameType === "pvp" && <div className="text-sm text-slate-200" role="status">
-              White {formatTime(timeWhite)} · Black {formatTime(timeBlack)} · Spectators {spectatorCount}
-              {connection !== "online" && <p>Reconnecting…</p>}
-              {roomError && <p role="alert">{roomError}</p>}
-            </div>}
-            {gameType === "ai" && <div role="status" className="text-sm text-slate-300">
-              {engineError ? <>AI unavailable. Clock paused. <button className="underline" onClick={retryEngine}>Retry</button></> :
-                usingFallback ? "Trying the backup engine…" : botThinking ? "AI is thinking…" : null}
-            </div>}
+            <PlayerBar side={topSide} />
             <Chessboard />
-          </div>
-          <div className="w-full md:w-2/5 mt-4 md:mt-0">
+            <PlayerBar side={bottomSide} />
+          </section>
+
+          <aside
+            aria-label="Game panel"
+            className="mx-auto w-full max-w-[640px] lg:sticky lg:top-[72px] lg:h-[min(calc(100dvh-104px),760px)] lg:max-w-none"
+          >
             <RightPanel />
-          </div>
-        </div>
+          </aside>
+        </main>
+
         <Footer />
         <GameStatusPopup onHome={onHome} />
         <PromotionDialog
@@ -93,7 +210,6 @@ function ChessGameContent({ onHome }: ChessGameProps) {
           color={game.turn()}
           onPromote={handlePromotion}
           onCancel={cancelPromotion}
-
         />
       </div>
     </DndProvider>
@@ -102,8 +218,10 @@ function ChessGameContent({ onHome }: ChessGameProps) {
 
 export default function ChessGame({ mode = "ai", gameId, onHome }: ChessGameProps) {
   return (
-    <GameProvider mode={mode} gameId={gameId}>
-      <ChessGameContent onHome={onHome} />
-    </GameProvider>
+    <MotionConfig reducedMotion="user">
+      <GameProvider mode={mode} gameId={gameId}>
+        <ChessGameContent onHome={onHome} />
+      </GameProvider>
+    </MotionConfig>
   )
 }

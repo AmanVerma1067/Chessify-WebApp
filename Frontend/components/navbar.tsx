@@ -1,63 +1,100 @@
 "use client"
+
 import { useRouter } from "next/navigation"
+import { ArrowLeft } from "lucide-react"
 import { useGame } from "@/components/game-context"
 import { ChessIcon } from "@/components/chess-icon"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { formatTime } from "@/lib/utils"
+import { BoardThemeSelector } from "@/components/board-theme"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
-export default function Navbar({onHome}: {onHome?: () => void}) {
+export default function Navbar({ onHome }: { onHome?: () => void }) {
   const router = useRouter()
-  const { gameMode, setGameMode, timeWhite, timeBlack, gameType } = useGame()
+  const { gameMode, setGameMode, gameType, roomId } = useGame()
+
+  const goHome = () => {
+    if (onHome) onHome()
+    else router.push("/")
+  }
 
   return (
-    <nav className="w-full bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          <div className="flex items-center">
-            <ChessIcon className="h-8 w-8 text-slate-100" />
-            <span className="ml-3 text-2xl font-bold text-slate-50 tracking-tight">Chessify</span>
-          </div>
+    <header className="sticky top-0 z-40 w-full border-b border-line bg-surface/90 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-5 lg:px-6">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={goHome}
+            aria-label="Home"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-line hover:bg-surface-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
 
-          <div className="flex items-center space-x-6">
-            {/* Timer — hidden in PvP (not server-synced) */}
-            {gameType === "ai" && (
-              <div className="hidden md:flex items-center space-x-4 text-base text-gray-200 font-medium">
-                <span>White: {formatTime(timeWhite)}</span>
-                <span className="text-gray-400">|</span>
-                <span>Black: {formatTime(timeBlack)}</span>
-              </div>
-            )}
+          <button
+            type="button"
+            onClick={goHome}
+            className="flex min-w-0 items-center gap-2 rounded-md py-1 pr-1 text-left transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ChessIcon className="h-6 w-6 shrink-0 text-primary" />
+            <span className="truncate text-lg font-bold tracking-tight text-foreground">
+              Chessify
+            </span>
+          </button>
+        </div>
 
-            {/* Game mode selector — locked in PvP */}
-            {gameType === "ai" ? (
-              <div className="relative">
-                <Select value={gameMode} onValueChange={(value) => setGameMode(value as "blitz" | "rapid" | "unlimited")}>
-                  <SelectTrigger className="w-[140px] text-base font-medium bg-slate-800 border-slate-700 text-slate-200">
-                    <SelectValue placeholder="Game Mode" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-slate-800 border-slate-700 text-slate-200">
-                    <SelectItem value="blitz" className="text-base focus:bg-slate-700 focus:text-slate-100">Blitz (5|0)</SelectItem>
-                    <SelectItem value="rapid" className="text-base focus:bg-slate-700 focus:text-slate-100">Rapid (10|0)</SelectItem>
-                    <SelectItem value="unlimited" className="text-base focus:bg-slate-700 focus:text-slate-100">Unlimited</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            ) : (
-              <span className="px-3 py-1 text-sm font-medium rounded-md bg-slate-800 border border-slate-700 text-slate-300 tracking-wide">
-                PvP Mode
-              </span>
-            )}
-
-            {/* Back to home */}
-            <button
-              onClick={() => { if (onHome) onHome(); else router.push("/") }}
-              className="hidden md:inline-flex items-center gap-1 text-sm text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
+        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+          {gameType === "ai" ? (
+            <Select
+              value={gameMode}
+              onValueChange={(value) => setGameMode(value as "blitz" | "rapid" | "unlimited")}
             >
-              ← Home
-            </button>
-          </div>
+              <SelectTrigger
+                aria-label="Time control"
+                className="h-9 w-[118px] border-line bg-surface-elevated px-2.5 text-xs font-medium text-foreground hover:bg-surface-hover focus:ring-ring sm:w-[132px]"
+              >
+                <SelectValue placeholder="Time control" />
+              </SelectTrigger>
+              <SelectContent
+                align="end"
+                className="border-line-strong bg-popover text-popover-foreground shadow-xl"
+              >
+                <SelectItem value="blitz" className="cursor-pointer py-2 text-xs font-medium focus:bg-surface-hover focus:text-foreground">
+                  Blitz 5+0
+                </SelectItem>
+                <SelectItem value="rapid" className="cursor-pointer py-2 text-xs font-medium focus:bg-surface-hover focus:text-foreground">
+                  Rapid 10+0
+                </SelectItem>
+                <SelectItem value="unlimited" className="cursor-pointer py-2 text-xs font-medium focus:bg-surface-hover focus:text-foreground">
+                  Unlimited
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          ) : (
+            <span className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-surface-elevated px-2.5 text-xs font-medium text-muted-foreground">
+              <span className="hidden sm:inline">Room</span>
+              <span className="font-mono font-semibold tracking-wider text-foreground tabular-nums">
+                {roomId}
+              </span>
+            </span>
+          )}
+
+          <BoardThemeSelector compact />
+
+          <button
+            type="button"
+            onClick={goHome}
+            className="hidden h-9 items-center gap-1.5 rounded-md border border-line bg-transparent px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Home</span>
+          </button>
         </div>
       </div>
-    </nav>
+    </header>
   )
 }
