@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react"
 import { ChevronDown, Info, X } from "lucide-react"
+import { presets } from "@/lib/engine/worker"
+import { useGame } from "./game-context"
 import { cn } from "@/lib/utils"
 
 export function AmiAvatar({ className }: { className?: string }) {
@@ -61,9 +63,6 @@ export function HumanAvatar({
     </span>
   )
 }
-
-import { presets } from "@/lib/engine/worker"
-import { useGame } from "./game-context"
 
 export function AmiStrengthDisclosure() {
   const { difficulty } = useGame()

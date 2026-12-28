@@ -117,52 +117,82 @@ test("changing difficulty during a reply keeps the game and persists", async ({ 
   await expect(page.locator('[data-position="e4"] img')).toBeVisible()
   await start(page)
   await expect(preset).toHaveValue("Challenge")
-  await page.getByRole("button", {name: /Reveal strength/}).click()
-  await expect(page.getByRole("region", {name: "Ami engine strength details"})).toContainText("UCI Elo 2000")
+  await page.getByRole("button", { name: /Reveal strength/ }).click()
+  await expect(page.getByRole("region", { name: "Ami engine strength details" })).toContainText(
+    "UCI Elo 2000",
+  )
 })
 
 test("review and retry use separate WASM analysis and leave history intact", async ({ page }) => {
   await start(page)
   await play(page, "a2", "a3")
   await expect(page.locator('[data-current-move="true"]')).not.toHaveText("a3")
-  await page.getByRole("tab", {name:"Controls"}).click()
-  await page.getByRole("button", {name:"Resign Game"}).click()
-  await page.getByRole("button", {name:"Resign", exact:true}).click()
-  await page.getByRole("button", {name:"Review Game"}).click()
-  await expect(page.getByText(/Best move ·/)).toBeVisible({timeout:15000})
-  if (process.env.SHOT_DIR) {
-    await page.setViewportSize({width:1280,height:900})
-    await page.waitForTimeout(600)
-    await page.screenshot({path:process.env.SHOT_DIR+"/review.png"})
-    await page.setViewportSize({width:360,height:800})
-    await page.screenshot({path:process.env.SHOT_DIR+"/review-mobile.png",fullPage:true})
-  }
-  const move = (await page.locator("svg[aria-label^='Suggested move']").getAttribute("aria-label"))!.split(" ").pop()!
-  await page.getByRole("button", {name:"Retry position"}).click()
-  await play(page, move.slice(0,2), move.slice(2,4))
+  await page.getByRole("tab", { name: "Controls" }).click()
+  await page.getByRole("button", { name: "Resign Game" }).click()
+  await page.getByRole("button", { name: "Resign", exact: true }).click()
+  await page.getByRole("button", { name: "Review Game" }).click()
+  await expect(page.getByText(/Best move ·/)).toBeVisible({ timeout: 15000 })
+  const move = (await page.locator("svg[aria-label^='Suggested move']").getAttribute("aria-label"))!
+    .split(" ")
+    .pop()!
+  await page.getByRole("button", { name: "Retry position" }).click()
+  await play(page, move.slice(0, 2), move.slice(2, 4))
   await expect(page.getByText(/You found it/)).toBeVisible()
-  await page.getByRole("button", {name:"Next",exact:true}).click()
+  await page.getByRole("button", { name: "Next", exact: true }).click()
   await expect(page.getByText(/Black to move/)).toBeVisible()
-  await page.getByRole("button", {name:"Back to game"}).click()
+  await page.getByRole("button", { name: "Back to game" }).click()
   await expect(page.locator('[data-position="a3"] img')).toBeVisible()
 })
 
-for (const width of [360,390]) test("opt-in coaching and rapid practice at " + width, async ({ page }) => {
-  await page.setViewportSize({width,height:820})
-  await start(page)
-  await page.getByLabel("Time control").click()
-  await page.getByRole("option", {name:"Rapid 15+10"}).click()
-  const coach = page.getByRole("button", {name:"Coach", exact:true})
-  await expect(coach).toHaveAttribute("aria-pressed","false")
-  await coach.click()
-  const arrow = page.locator("svg[aria-label^='Suggested move']")
-  for (const n of [1,2,3]) {
+for (const width of [360, 390])
+  test("opt-in coaching and rapid practice at " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 820 })
+    await start(page)
+    await page.getByLabel("Time control").click()
+    await page.getByRole("option", { name: "Rapid 15+10" }).click()
+    const coach = page.getByRole("button", { name: "Coach", exact: true })
+    await expect(coach).toHaveAttribute("aria-pressed", "false")
+    await coach.click()
+    const arrow = page.locator("svg[aria-label^='Suggested move']")
+    for (const n of [1, 2, 3]) {
+      await expect(arrow).toHaveCount(0)
+      await page.getByRole("button", { name: "Hint " + n + "/3" }).click({ timeout: 15000 })
+    }
+    await expect(arrow).toBeVisible()
+    if (process.env.SHOT_DIR)
+      await page.screenshot({ path: process.env.SHOT_DIR + "/coach-" + width + ".png" })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    await coach.click()
     await expect(arrow).toHaveCount(0)
-    await page.getByRole("button", {name:"Hint "+n+"/3"}).click({timeout:15000})
+  })
+
+test("review finds the missed mate defence in a completed game", async ({ page }) => {
+  test.setTimeout(60000)
+  const replies = ["e7e5", "b8c6", "g8f6"]
+  await page.route("**/*lite-single.js", (route) => route.abort(), { times: 1 })
+  await page.route("**/api/chess", (route) => route.fulfill({ json: { move: replies.shift() } }))
+  await start(page)
+  for (const [from, to, san] of [
+    ["e2", "e4", "e4"],
+    ["f1", "c4", "Bc4"],
+    ["d1", "h5", "Qh5"],
+  ]) {
+    await play(page, from, to)
+    await expect(page.locator('[data-current-move="true"]')).not.toHaveText(san)
   }
-  await expect(arrow).toBeVisible()
-  if (process.env.SHOT_DIR) await page.screenshot({path:process.env.SHOT_DIR+"/coach-"+width+".png"})
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
-  await coach.click()
-  await expect(arrow).toHaveCount(0)
+  await play(page, "h5", "f7")
+  await page.getByRole("button", { name: "Review Game" }).click()
+  const blunder = page.getByRole("button", { name: /Nf6.*Blunder/ })
+  await expect(blunder).toBeVisible({ timeout: 20000 })
+  await blunder.click()
+  await expect(page.getByText("White mates in 1")).toBeVisible()
+  await expect(page.getByText("7 / 7", { exact: true })).toBeVisible()
+  if (process.env.SHOT_DIR) {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.screenshot({ path: process.env.SHOT_DIR + "/review.png" })
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.screenshot({ path: process.env.SHOT_DIR + "/review-mobile.png", fullPage: true })
+  }
+  await page.getByRole("button", { name: "Next", exact: true }).click()
+  await expect(page.getByText("Checkmate", { exact: true })).toBeVisible()
 })

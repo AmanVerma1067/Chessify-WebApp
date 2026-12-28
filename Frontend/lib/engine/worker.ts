@@ -39,7 +39,12 @@ export class StockfishWorker {
       }
       this.worker.onmessage = (event) => {
         for (const line of String(event.data).trim().split(/\r?\n/)) {
-          if ((this.analysis && line.startsWith("info depth ")) || line.startsWith("option ") || line.startsWith(expected)) lines.push(line)
+          if (
+            (this.analysis && line.startsWith("info depth ")) ||
+            line.startsWith("option ") ||
+            line.startsWith(expected)
+          )
+            lines.push(line)
           if (line.startsWith(expected)) {
             clear()
             resolve(lines)
@@ -53,13 +58,18 @@ export class StockfishWorker {
 
   private async initialize() {
     const options = await this.command("uci", "uciok", 12000)
-    const range = options.find(line => line.startsWith("option name UCI_Elo type spin "))
+    const range = options
+      .find((line) => line.startsWith("option name UCI_Elo type spin "))
       ?.match(/\bmin (\d+) max (\d+)/)
-    if (!options.some(line => /^option name UCI_LimitStrength type check\b/.test(line)) ||
-        (!this.analysis && (!range || Object.values(presets).some(value => value < Number(range[1]) || value > Number(range[2])))))
+    if (
+      !options.some((line) => /^option name UCI_LimitStrength type check\b/.test(line)) ||
+      (!this.analysis &&
+        (!range ||
+          Object.values(presets).some((value) => value < Number(range[1]) || value > Number(range[2]))))
+    )
       throw Error("Unsupported strength options")
     this.worker.postMessage("setoption name UCI_LimitStrength value " + !this.analysis)
-    if (!this.analysis) this.worker.postMessage("setoption name UCI_Elo value 1700")
+    if (!this.analysis) this.worker.postMessage("setoption name UCI_Elo value " + presets.Balanced)
     this.worker.postMessage("ucinewgame")
     await this.command("isready", "readyok", 1500)
   }
@@ -84,7 +94,11 @@ export class StockfishWorker {
     if (!this.analysis) throw Error("Analysis worker required")
     return this.run(signal, () => {
       this.worker.postMessage("position startpos moves " + moves.join(" "))
-      return this.command("go depth 10 nodes 40000 movetime 220" + (only ? " searchmoves " + only : ""), "bestmove ", 3000)
+      return this.command(
+        "go depth 10 nodes 40000 movetime 220" + (only ? " searchmoves " + only : ""),
+        "bestmove ",
+        3000,
+      )
     })
   }
 
