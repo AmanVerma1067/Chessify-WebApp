@@ -1,92 +1,143 @@
-// components/promotion-dialog.tsx
 "use client"
 
-import Image from "next/image"
+import { useEffect, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { Card } from "@/components/ui/card"
+import type { Color } from "chess.js"
+import type { Promotion } from "@/lib/chess/game"
+
+const PROMOTION_PIECES: ReadonlyArray<{ type: Promotion; name: string }> = [
+  { type: "q", name: "Queen" },
+  { type: "r", name: "Rook" },
+  { type: "b", name: "Bishop" },
+  { type: "n", name: "Knight" },
+]
 
 interface PromotionDialogProps {
   isOpen: boolean
-  color: "w" | "b"
-  onPromote: (piece: "q" | "r" | "b" | "n") => void
+  color: Color
+  onPromote: (piece: Promotion) => void
   onCancel: () => void
-
 }
 
 export default function PromotionDialog({
   isOpen,
   color,
   onPromote,
-  onCancel
+  onCancel,
 }: PromotionDialogProps) {
-  const pieces = [
-    { type: "q", name: "Queen" },
-    { type: "r", name: "Rook" },
-    { type: "b", name: "Bishop" },
-    { type: "n", name: "Knight" }
-  ] as const
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const firstButtonRef = useRef<HTMLButtonElement>(null)
+  const previousFocusRef = useRef<HTMLElement | null>(null)
+  const onCancelRef = useRef(onCancel)
 
-  const getPieceImage = (type: string) => {
-    return `/pieces/${color}${type}.png`
-  }
+  useEffect(() => {
+    onCancelRef.current = onCancel
+  }, [onCancel])
+
+  useEffect(() => {
+    if (!isOpen) return
+
+    previousFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const focusTimer = window.setTimeout(() => firstButtonRef.current?.focus(), 0)
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault()
+        onCancelRef.current()
+        return
+      }
+      if (event.key === "Tab" && dialogRef.current) {
+        const focusable = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            "button:not([disabled]), [tabindex]:not([tabindex='-1'])",
+          ),
+        )
+        if (!focusable.length) return
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+
+    return () => {
+      window.clearTimeout(focusTimer)
+      window.removeEventListener("keydown", onKeyDown)
+      previousFocusRef.current?.focus()
+      previousFocusRef.current = null
+    }
+  }, [isOpen])
 
   return (
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 z-50"
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-[2px]"
             onClick={onCancel}
+            aria-hidden="true"
           />
 
-          {/* Dialog */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.8, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.8, y: 20 }}
+            ref={dialogRef}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
             role="dialog"
             aria-modal="true"
-            aria-label="Choose promotion piece"
-            className="fixed inset-0 m-auto z-50 w-[min(92vw,320px)] h-fit max-h-[95dvh] overflow-y-auto"
+            aria-labelledby="promotion-dialog-title"
+            className="fixed inset-0 z-50 m-auto h-fit max-h-[92dvh] w-[min(92vw,340px)] overflow-y-auto rounded-2xl border border-line-strong bg-surface-panel p-5 shadow-[0_24px_60px_rgba(0,0,0,0.65)]"
           >
-            <Card className="p-4 bg-gray-800/95 backdrop-blur-sm border-gray-600 shadow-2xl">
-              <h3 className="text-lg font-semibold text-white mb-4 text-center">
-                Choose Promotion Piece
-              </h3>
-              
-              <div className="grid grid-cols-2 gap-3">
-                {pieces.map((piece) => (
-                  <motion.button
-                    key={piece.type}
-                    onClick={() => onPromote(piece.type)}
-                    className="flex flex-col items-center p-3 rounded-lg bg-gray-700/50 hover:bg-gray-600/70 transition-colors border border-gray-600 hover:border-gray-500"
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                  >
-                    <Image width={48} height={48}
-                      src={getPieceImage(piece.type) || "/placeholder.svg"}
-                      alt={piece.name}
-                      className="w-12 h-12 mb-2"
-                      draggable={false}
-                    />
-                    <span className="text-sm text-gray-200 font-medium">
-                      {piece.name}
-                    </span>
-                  </motion.button>
-                ))}
-              </div>
+            <h2
+              id="promotion-dialog-title"
+              className="mb-1 text-center text-base font-semibold text-foreground"
+            >
+              Promote Pawn
+            </h2>
+            <p className="mb-4 text-center text-xs text-muted-foreground">
+              Choose a piece to complete the move.
+            </p>
 
-              <button
-                onClick={onCancel}
-                className="w-full mt-4 px-4 py-2 text-sm bg-gray-600 hover:bg-gray-500 text-white rounded-lg transition-colors"
-              >
-                Cancel
-              </button>
-            </Card>
+            <div className="grid grid-cols-2 gap-2.5">
+              {PROMOTION_PIECES.map((piece, index) => (
+                <button
+                  key={piece.type}
+                  ref={index === 0 ? firstButtonRef : undefined}
+                  type="button"
+                  onClick={() => onPromote(piece.type)}
+                  className="flex min-h-[92px] flex-col items-center justify-center gap-1.5 rounded-xl border border-line bg-surface-elevated p-3 text-foreground transition-colors hover:border-primary/50 hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`/pieces/${color}${piece.type}.png`}
+                    alt=""
+                    draggable={false}
+                    className="h-12 w-12 object-contain select-none"
+                  />
+                  <span className="text-sm font-medium text-foreground">{piece.name}</span>
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={onCancel}
+              className="mt-3 h-10 w-full rounded-lg border border-line bg-transparent text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Cancel
+            </button>
           </motion.div>
         </>
       )}
