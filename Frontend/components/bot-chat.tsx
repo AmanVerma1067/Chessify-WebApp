@@ -9,11 +9,11 @@ import { motion } from "framer-motion"
 const replies = ["Interesting move.", "Let’s see where this goes.", "Thinking ahead…", "Your turn! Make it count.", "Let’s keep the game going."]
 
 export default function BotChat() {
-  const { botThinking, history, status, result, inCheck, gameType, pvpChatMessages, sendChat, assignedColor, game } = useGame()
+  const { botThinking, history, status, result, inCheck, gameType, pvpChatMessages, sendChat, connection, assignedColor, game } = useGame()
   const [pvpInput, setPvpInput] = useState("")
   const scrollAreaRef = useRef<HTMLDivElement>(null)
   const messages = gameType === "pvp"
-    ? pvpChatMessages.map((m, id) => ({ ...m, id, sender: "pvp" }))
+    ? pvpChatMessages.map(m => ({ ...m, sender: "pvp" }))
     : ["Hello! I’m Chessify AI. Ready to play?",
       ...history.filter(move => move.color === "b").map((move, index) => move.san + " — " + replies[index % replies.length]),
       ...(result ? [status] : inCheck ? [(game.turn() === "w" ? "White" : "Black") + " is in check."] : [])
@@ -33,10 +33,9 @@ export default function BotChat() {
     return "Spectator"
   }
 
-  const handleSendChat = () => {
+  const handleSendChat = async () => {
     if (!pvpInput.trim()) return
-    sendChat(pvpInput.trim())
-    setPvpInput("")
+    if (await sendChat(pvpInput.trim())) setPvpInput(value => value === pvpInput ? "" : value)
   }
 
   return (
@@ -121,6 +120,7 @@ export default function BotChat() {
           <input
             type="text"
             placeholder={assignedColor === "spectator" ? "Spectating — type to chat..." : "Type a message..."}
+            maxLength={500} disabled={connection !== "online"}
             value={pvpInput}
             onChange={(e) => setPvpInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSendChat()}
@@ -128,7 +128,7 @@ export default function BotChat() {
           />
           <button
             onClick={handleSendChat}
-            disabled={!pvpInput.trim()}
+            aria-label="Send message" disabled={!pvpInput.trim() || connection !== "online"}
             className="px-3 py-2 bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-slate-100 rounded-md transition-colors border border-slate-600"
           >
             <Send className="h-4 w-4" />

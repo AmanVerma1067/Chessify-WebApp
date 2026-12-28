@@ -1,54 +1,146 @@
 "use client"
-import { Chess, type Color } from "chess.js"
-import { useCallback, useEffect, useState } from "react"
-import { pvpSocket as socket } from "@/lib/pvpSocket"
-import { boardResult, expire, newMatch, remaining, resign, type MoveInput } from "@/lib/chess/game"
+
+import { useCallback, useEffect, useRef, useState } from "react"
+import type { Socket } from "socket.io-client"
+import { newMatch, replay, type Match, type MoveInput } from "@/lib/chess/game"
+import { roomSocket, sessionToken, validRoom, type ActionResponse, type ChatMessage,
+  type JoinResponse, type Role, type Snapshot } from "@/lib/pvpSocket"
+
+type Connection = "connecting" | "online" | "reconnecting" | "failed"
+type RoomState = { match: Match; snapshot?: Snapshot; role: Role; messages: ChatMessage[] }
 
 export function useRoom(roomId?: string) {
-  const [match, setMatch] = useState(() => ({...newMatch("rapid",0), startedAt:null as number|null}))
-  const [role,setRole] = useState<Color|"spectator">("spectator")
-  const [connected,setConnected] = useState(false)
-  const [count,setCount] = useState(0)
-  const [messages,setMessages] = useState<{text:string;color:string;timestamp:number}[]>([])
+  const [room, setRoom] = useState<RoomState>(() => ({
+    match: { ...newMatch("rapid", 0), startedAt: null }, role: "spectator", messages: []
+  }))
+  const [connection, setConnection] = useState<Connection>("connecting")
+  const [error, setError] = useState("")
+  const [pending, setPending] = useState(false)
+  const session = useRef<{socket: Socket; sync: () => void; busy: boolean} | null>(null)
+
   useEffect(() => {
     if (!roomId) return
-    const onRole = (value:string) => setRole(value==="white"?"w":value==="black"?"b":"spectator")
-    function sync(fen:string) {
-      const game = new Chess(fen)
-      const now = Date.now()
-      setMatch(m=> {
-        if (m.game.fen()===fen) return m
-        const move = m.game.moves({verbose:true}).find(move => move.after===fen)
-        const result = boardResult(game)
-        return {...m, game, history:move?[...m.history,move]:[], result, times:remaining(m,now),startedAt:result?null:now}
+    let socket: Socket
+    let token: string
+    let closed = false
+    function fail(message: string) {
+      closed = true
+      setError(message)
+      setConnection("failed")
+      socket?.disconnect()
+    }
+    try {
+      if (!validRoom(roomId)) throw Error("Enter a six-character room code")
+      socket = roomSocket()
+      token = sessionToken(roomId)
+    } catch (e) {
+      queueMicrotask(() => { if (!closed) fail(e instanceof Error ? e.message : "Cannot open room") })
+      return () => { closed = true }
+    }
+
+    function apply(snapshot: Snapshot, join?: Exclude<JoinResponse, {error:string}>, latency = 0) {
+      if (closed || snapshot.roomId !== roomId) return
+      const received = Date.now()
+      setRoom(prev => {
+        const old = prev.snapshot
+        if (old && (old.gameId !== snapshot.gameId || snapshot.revision < old.revision ||
+            (snapshot.revision === old.revision && snapshot.serverNow < old.serverNow))) return prev
+        const same = old?.revision === snapshot.revision
+        const position = same ? { game: prev.match.game, history: prev.match.history } : replay(snapshot.moves)
+        const match: Match = { ...prev.match, ...position, times: snapshot.times,
+          startedAt: snapshot.phase === "active" ? received - latency : null,
+          result: same ? prev.match.result : snapshot.result }
+        return { match, snapshot, role: join?.role ?? prev.role, messages: join?.messages ?? prev.messages }
       })
     }
-    function opponent(input:MoveInput) {
-      const game=new Chess(match.game.fen())
-      game.move(input)
-      sync(game.fen())
-    }
-    const confirmed=({fen}:{fen:string})=>sync(fen)
-    const joined=()=>{setConnected(true);setMatch(m=>({...m,startedAt:m.startedAt??Date.now()}))}
-    const left=()=>setConnected(false)
-    const chat=(msg:typeof messages[number])=>setMessages(prev=>[...prev,msg])
-    socket.on("role",onRole).on("sync-board",sync).on("opponent-joined",joined).on("opponent-move",opponent)
-      .on("move-confirmed",confirmed).on("spectator-count",setCount).on("opponent-disconnected",left).on("chat-received",chat)
 
-    return ()=>{
-      socket.off("role",onRole).off("sync-board",sync).off("opponent-joined",joined).off("opponent-move",opponent)
-        .off("move-confirmed",confirmed).off("spectator-count",setCount).off("opponent-disconnected",left).off("chat-received",chat)
+    async function sync(join = false) {
+      const id = socket.id
+      if (!id || closed) return
+      const start = Date.now()
+      try {
+        const response: JoinResponse = await socket.timeout(8000).emitWithAck(
+          join ? "join-room" : "sync-game", join ? { roomId, token } : { roomId })
+        if (closed || socket.id !== id) return
+        if ("error" in response) return fail(response.error)
+        apply(response.state, response, Math.max(0, (Date.now() - start) / 2))
+        setConnection("online")
+        if (join) setError("")
+      } catch {
+        if (closed || socket.id !== id) return
+        setConnection("reconnecting")
+        socket.disconnect().connect()
+      }
     }
-  },[roomId,match.game])
-  useEffect(()=>{ if(roomId){socket.connect();socket.emit("join-room",roomId)} },[roomId])
-  return { match,role,connected,count,messages,pending:false,
-    move:(input:MoveInput)=>socket.emit("move",{roomId,...input}),
-    resign:()=>{ if(role!=="spectator") setMatch(resign(match,role,Date.now())) },
-    expireAt:useCallback((now:number)=>setMatch(m=>expire(m,now)),[]),
-    sendChat:(text:string)=>{
-      const msg={text,color:role,timestamp:Date.now()}
-      socket.emit("chat",{roomId,msg})
-      setMessages(prev=>[...prev,msg])
+    const active = { socket, sync: () => void sync(), busy: false }
+    session.current = active
+    function lost() {
+      if (closed) return
+      setConnection("reconnecting")
+      setPending(false)
+      active.busy = false
     }
+    function onChat(message: ChatMessage) {
+      setRoom(prev => prev.messages.some(m => m.id === message.id) ? prev :
+        { ...prev, messages: [...prev.messages.slice(-99), message] })
+    }
+    const join = () => void sync(true)
+    const visible = () => { if (document.visibilityState === "visible") active.sync() }
+    socket.on("connect", join).on("disconnect", lost).on("connect_error", lost)
+      .on("game-state", apply).on("chat-received", onChat).on("room-closed", fail)
+    document.addEventListener("visibilitychange", visible)
+    socket.connect()
+    return () => {
+      closed = true
+      session.current = null
+      document.removeEventListener("visibilitychange", visible)
+      socket.off("connect", join).off("disconnect", lost).off("connect_error", lost)
+        .off("game-state", apply).off("chat-received", onChat).off("room-closed", fail)
+      socket.disconnect()
+    }
+  }, [roomId])
+
+  async function send(action: "move" | "resign" | "chat", data: MoveInput | {text:string} | object) {
+    const current = session.current
+    if (!current?.socket.connected || connection !== "online" || !room.snapshot) return false
+    const id = current.socket.id
+    const gameplay = action !== "chat"
+    if (gameplay && current.busy) return false
+    if (gameplay) { current.busy = true; setPending(true) }
+    setError("")
+    const { gameId, revision } = room.snapshot
+    try {
+      const reply: ActionResponse = await current.socket.timeout(5000).emitWithAck(action, {roomId, gameId, revision, ...data})
+      if (session.current !== current || current.socket.id !== id) return false
+      if ("error" in reply) {
+        setError(reply.error)
+        if (gameplay) current.sync()
+        return false
+      }
+      return true
+    } catch {
+      if (session.current === current && current.socket.id === id) {
+        setError("No confirmation received. Refreshing game state.")
+        current.sync()
+      }
+      return false
+    } finally {
+      if (gameplay && session.current === current && current.socket.id === id) {
+        current.busy = false
+        setPending(false)
+      }
+    }
+  }
+
+  const peers = room.snapshot?.connected
+  const connected = peers && (room.role === "spectator" ? peers.w && peers.b : room.role === "w" ? peers.b : peers.w)
+  return {
+    ...room, connection, error, pending, connected: !!connected,
+    phase: room.snapshot?.phase ?? "waiting", count: room.snapshot?.spectatorCount ?? 0,
+    move: (input: MoveInput) => send("move", input),
+    resign: () => send("resign", {}),
+    sendChat: (text: string) => send("chat", { text }),
+    // Only the server adjudicates expiration and broadcasts the final state.
+    expireAt: useCallback(() => undefined, []),
   }
 }

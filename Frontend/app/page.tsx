@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { createRoom, validRoom } from "@/lib/pvpSocket"
 import ChessGame from "@/components/chess-game"
 import { ThemeProvider } from "@/components/theme-provider"
 import { ChessIcon } from "@/components/chess-icon"
@@ -23,15 +24,22 @@ function HomeContent() {
   const [joinCode, setJoinCode] = useState("")
   const router = useRouter()
 
-  const createGame = () => {
-    const roomId = Math.random().toString(36).substr(2, 6).toUpperCase()
-    router.push(`/game/${roomId}`)
+  const [creating, setCreating] = useState(false)
+  const [roomError, setRoomError] = useState("")
+  async function createGame() {
+    if (creating) return
+    setCreating(true)
+    setRoomError("")
+    try {
+      router.push("/game/" + await createRoom())
+    } catch {
+      setRoomError("Room creation failed. Check your connection and try again.")
+      setCreating(false)
+    }
   }
 
-  const joinGame = () => {
-    if (joinCode.trim()) {
-      router.push(`/game/${joinCode.trim().toUpperCase()}`)
-    }
+  function joinGame() {
+    if (!creating && validRoom(joinCode)) router.push("/game/" + joinCode)
   }
 
   return (
@@ -127,14 +135,15 @@ function HomeContent() {
               }}
             >
               <Button
-                onClick={createGame}
+                onClick={createGame} disabled={creating}
                 className="h-13 py-3 text-base bg-slate-100 hover:bg-white text-slate-900 font-medium shadow-sm transition-all duration-200"
               >
-                Create New Room
+                {creating ? "Creating room…" : "Create New Room"}
               </Button>
 
               <div className="flex flex-col gap-3">
-                <div className="flex items-center gap-3">
+                {roomError && <p role="alert">{roomError}</p>}
+              <div className="flex items-center gap-3">
                   <div className="flex-1 h-px bg-slate-800" />
                   <p className="text-slate-500 text-xs uppercase tracking-wider font-semibold">or join</p>
                   <div className="flex-1 h-px bg-slate-800" />
@@ -143,14 +152,14 @@ function HomeContent() {
                   type="text"
                   placeholder="XXXXXX"
                   value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                  onChange={(e) => setJoinCode(e.target.value.trim().toUpperCase())}
                   onKeyDown={(e) => e.key === "Enter" && joinGame()}
                   maxLength={6}
                   className="w-full px-4 py-3 rounded-xl bg-slate-900/50 border border-slate-700 text-slate-100 placeholder-slate-600 text-center font-mono text-2xl tracking-[0.4em] focus:outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-500 transition-all"
                 />
                 <Button
                   onClick={joinGame}
-                  disabled={joinCode.length < 4}
+                  disabled={creating || !validRoom(joinCode)}
                   className="py-3 text-base bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium border border-slate-700 disabled:opacity-40 transition-all duration-200"
                 >
                   Join Room
@@ -158,7 +167,7 @@ function HomeContent() {
               </div>
 
               <button
-                onClick={() => setScreen("landing")}
+                disabled={creating} onClick={() => setScreen("landing")}
                 className="text-gray-500 hover:text-gray-300 text-sm transition-colors flex items-center justify-center gap-1"
               >
                 ← Back to home

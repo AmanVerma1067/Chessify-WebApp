@@ -10,7 +10,7 @@ import { useGame } from "@/components/game-context"
 import { WifiOff } from "lucide-react"
 
 export default function RightPanel() {
-  const { gameType, opponentConnected } = useGame()
+  const { gameType, opponentConnected, phase, assignedColor } = useGame()
 
   return (
     <motion.div
@@ -21,7 +21,7 @@ export default function RightPanel() {
     >
       {/* #10: Opponent disconnection banner */}
       <AnimatePresence>
-        {gameType === "pvp" && !opponentConnected && (
+        {gameType === "pvp" && phase === "active" && !opponentConnected && (
           <motion.div
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -29,7 +29,7 @@ export default function RightPanel() {
             className="mb-3 flex items-center gap-2 px-4 py-2.5 rounded-lg bg-red-900/60 border border-red-700 text-red-300 text-sm font-medium"
           >
             <WifiOff className="h-4 w-4 flex-shrink-0" />
-            <span>Opponent disconnected. Waiting for reconnection…</span>
+            <span>{assignedColor === "spectator" ? "Player" : "Opponent"} disconnected. Clocks keep running.</span>
           </motion.div>
         )}
       </AnimatePresence>

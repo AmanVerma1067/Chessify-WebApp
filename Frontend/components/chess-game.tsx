@@ -3,6 +3,8 @@ import { DndProvider } from "react-dnd"
 import { HTML5Backend } from "react-dnd-html5-backend"
 import { TouchBackend } from "react-dnd-touch-backend"
 import { useMediaQuery } from "@/hooks/use-media-query"
+import RoomStatus from "./room-status"
+import { formatTime } from "@/lib/utils"
 import Navbar from "@/components/navbar"
 import Chessboard from "@/components/chessboard"
 import RightPanel from "@/components/right-panel"
@@ -30,8 +32,10 @@ function ChessGameContent({ onHome }: ChessGameProps) {
     cancelPromotion,
     game,
     gameType,
-    assignedColor,
+    assignedColor, phase, connection, roomError, timeWhite, timeBlack, spectatorCount, status, pendingAction,
   } = useGame()
+
+  if (gameType === "pvp" && (phase === "waiting" || connection === "failed")) return <RoomStatus />
 
   const currentTurn = game.turn() // 'w' or 'b'
   const isMyTurn = gameType === "pvp" && assignedColor === currentTurn
@@ -54,7 +58,7 @@ function ChessGameContent({ onHome }: ChessGameProps) {
                 <div className="flex items-center gap-2">
                   <span className={`inline-block w-2 h-2 rounded-full ${isMyTurn ? "bg-emerald-400 animate-pulse" : "bg-slate-500"}`} />
                   <span className="text-sm font-medium">
-                    {assignedColor === "spectator"
+                    {phase === "finished" ? status : pendingAction ? "Confirming…" : assignedColor === "spectator"
                       ? `${turnLabel}'s turn`
                       : isMyTurn
                         ? "Your Turn"
@@ -67,6 +71,11 @@ function ChessGameContent({ onHome }: ChessGameProps) {
               </div>
             )}
 
+            {gameType === "pvp" && <div className="text-sm text-slate-200" role="status">
+              White {formatTime(timeWhite)} · Black {formatTime(timeBlack)} · Spectators {spectatorCount}
+              {connection !== "online" && <p>Reconnecting…</p>}
+              {roomError && <p role="alert">{roomError}</p>}
+            </div>}
             {gameType === "ai" && <div role="status" className="text-sm text-slate-300">
               {engineError ? <>AI unavailable. Clock paused. <button className="underline" onClick={retryEngine}>Retry</button></> :
                 usingFallback ? "Trying the backup engine…" : botThinking ? "AI is thinking…" : null}

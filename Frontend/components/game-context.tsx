@@ -8,7 +8,7 @@ import { useRoom } from "@/hooks/use-room"
 import { describeResult, type Match, type Promotion } from "@/lib/chess/game"
 
 type Mode = "ai" | "pvp"
-type Selection = { match: Match; from: Square; to?: Square }
+type Selection = { game: Match["game"]; from: Square; to?: Square }
 
 function useGameController(gameType: Mode, gameId?: string) {
   const pvp = gameType === "pvp"
@@ -20,17 +20,18 @@ function useGameController(gameType: Mode, gameId?: string) {
   const [flipped, setFlipped] = useState(false)
   const [selection, setSelection] = useState<Selection | null>(null)
   const assignedColor = pvp ? room.role : "w"
-  const phase = result ? "finished" : pvp && !room.connected ? "waiting" : "active"
+  const phase = pvp ? room.phase : result ? "finished" : "active"
+  const online = !pvp || room.connection === "online"
   const inCheck = game.inCheck()
   const status = result ? describeResult(result) : inCheck ? "Check" : phase === "waiting" ? "Waiting" : "Playing"
-  const ready = phase === "active" && game.turn() === assignedColor && !room.pending
-  const selectedPiece = ready && selection?.match === match ? selection.from : null
+  const ready = phase === "active" && online && game.turn() === assignedColor && !room.pending
+  const selectedPiece = ready && selection?.game === game ? selection.from : null
   const pendingPromotion = selectedPiece && selection?.to ? { from: selectedPiece, to: selection.to } : null
   const legalMoves = useMemo(() => selectedPiece ? game.moves({ square: selectedPiece, verbose: true }) : [], [game, selectedPiece])
 
   function selectPiece(from: Square | null) {
     if (!from) setSelection(null)
-    else if (ready && !pendingPromotion && game.get(from)?.color === assignedColor) setSelection({ match, from })
+    else if (ready && !pendingPromotion && game.get(from)?.color === assignedColor) setSelection({ game, from })
   }
 
   function makeMove(from: Square, to: Square, promotion?: Promotion) {
@@ -39,7 +40,7 @@ function useGameController(gameType: Mode, gameId?: string) {
     const choices = game.moves({ square: from, verbose: true }).filter(move => move.to === to)
     if (!choices.length) return
     if (choices[0].promotion && !promotion) {
-      setSelection({ match, from, to })
+      setSelection({ game, from, to })
       return
     }
     if (!choices.some(move => move.promotion === promotion)) return
@@ -49,7 +50,7 @@ function useGameController(gameType: Mode, gameId?: string) {
   }
 
   const canUndo = !pvp && !result && history.length > 0
-  const canResign = phase === "active" && assignedColor !== "spectator" && !room.pending
+  const canResign = phase === "active" && online && assignedColor !== "spectator" && !room.pending
   return {
     gameType, game, fen: game.fen(), history, currentMove: history.length, lastMove: history.at(-1),
     gameMode: match.mode, phase, result, inCheck, status, ...clocks,
@@ -65,6 +66,7 @@ function useGameController(gameType: Mode, gameId?: string) {
     setGameMode: (mode: Match["mode"]) => { if (!pvp) ai.restart(mode) },
     flipBoard: () => { if (!pvp) setFlipped(value => !value) },
     botThinking: ai.thinking, usingFallback: ai.usingFallback, engineError: !pvp && ai.error && !result, retryEngine: ai.retry,
+    roomId: gameId, connection: room.connection, roomError: room.error, pendingAction: room.pending,
     spectatorCount: room.count, opponentConnected: room.connected,
     pvpChatMessages: room.messages, sendChat: room.sendChat,
   }

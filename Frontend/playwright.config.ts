@@ -9,6 +9,9 @@ export default defineConfig({
     command: "npm run start -- --hostname 127.0.0.1 --port 3210",
     url: "http://127.0.0.1:3210",
     env: { FLASK_URL: flask ? "http://127.0.0.1:5210" : "" },
+  }, {
+    command: "node ../Chess-PvP/server.js", port: 3211,
+    env: { PORT: "3211", HOST: "127.0.0.1", PERSIST_GAMES: "false" },
   }, ...(flask ? [{
     command: "cd ../Chess-AI && python -m flask --app main run --host 127.0.0.1 --port 5210",
     port: 5210,
