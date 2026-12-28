@@ -23,7 +23,7 @@ function ChessGameContent({ onHome }: ChessGameProps) {
   const backend = isMobile ? TouchBackend : HTML5Backend
 
   const {
-    engineError, retryEngine, botThinking,
+    engineError, retryEngine, usingFallback, botThinking,
     pendingPromotion,
 
     handlePromotion,
@@ -69,7 +69,7 @@ function ChessGameContent({ onHome }: ChessGameProps) {
 
             {gameType === "ai" && <div role="status" className="text-sm text-slate-300">
               {engineError ? <>AI unavailable. Clock paused. <button className="underline" onClick={retryEngine}>Retry</button></> :
-                botThinking ? "AI is thinking…" : null}
+                usingFallback ? "Trying the backup engine…" : botThinking ? "AI is thinking…" : null}
             </div>}
             <Chessboard />
           </div>

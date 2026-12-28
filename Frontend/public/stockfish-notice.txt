@@ -1,0 +1,12 @@
+Chessify distributes unmodified Stockfish.js 19.0.2 Lite Single under GNU GPL v3.
+Stockfish.js © 2026 Chess.com, LLC and Stockfish contributors.
+Based on Stockfish by T. Romstad, M. Costalba, J. Kiiski, G. Linscott and contributors.
+Lite network by Chris Bao (sscg13). Stockfish uses Leela Chess Zero training data under ODbL.
+
+License available at /engine/19.0.2/COPYING.txt
+Corresponding source, including build scripts and contributor credits
+https://github.com/nmrugg/stockfish.js/tree/v19.0.2
+https://github.com/nmrugg/stockfish.js/archive/refs/tags/v19.0.2.tar.gz
+Network https://tests.stockfishchess.org/nns?network_name=nn-61e7af4bb97d
+Use the tagged README's Emscripten toolchain and npm run build-single-lite.
+Release https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.2

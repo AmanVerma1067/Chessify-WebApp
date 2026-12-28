@@ -32,7 +32,7 @@ export default function Footer() {
               <Linkedin className="h-6 w-6" />
               <span className="sr-only">LinkedIn</span>
             </a>
-            <div className="text-sm text-gray-400 font-medium">Version 2.1.3</div>
+            <a className="text-sm text-gray-400" href="/stockfish-notice.txt">Stockfish license and source</a>
           </div>
         </div>
       </div>

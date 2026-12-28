@@ -64,7 +64,7 @@ function useGameController(gameType: Mode, gameId?: string) {
     resetGame: () => { if (!pvp) ai.restart() },
     setGameMode: (mode: Match["mode"]) => { if (!pvp) ai.restart(mode) },
     flipBoard: () => { if (!pvp) setFlipped(value => !value) },
-    botThinking: ai.thinking, engineError: !pvp && ai.error && !result, retryEngine: ai.retry,
+    botThinking: ai.thinking, usingFallback: ai.usingFallback, engineError: !pvp && ai.error && !result, retryEngine: ai.retry,
     spectatorCount: room.count, opponentConnected: room.connected,
     pvpChatMessages: room.messages, sendChat: room.sendChat,
   }

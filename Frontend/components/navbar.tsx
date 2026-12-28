@@ -50,7 +50,7 @@ export default function Navbar({onHome}: {onHome?: () => void}) {
 
             {/* Back to home */}
             <button
-              onClick={() => { onHome ? onHome() : router.push("/") }}
+              onClick={() => { if (onHome) onHome(); else router.push("/") }}
               className="hidden md:inline-flex items-center gap-1 text-sm text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
             >
               ← Home
