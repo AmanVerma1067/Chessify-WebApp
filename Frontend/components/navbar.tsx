@@ -51,7 +51,7 @@ export default function Navbar({ onHome }: { onHome?: () => void }) {
           {gameType === "ai" ? (
             <Select
               value={gameMode}
-              onValueChange={(value) => setGameMode(value as "blitz" | "rapid" | "unlimited")}
+              onValueChange={(value) => setGameMode(value as "blitz" | "rapid" | "practice" | "unlimited")}
             >
               <SelectTrigger
                 aria-label="Time control"
@@ -59,14 +59,14 @@ export default function Navbar({ onHome }: { onHome?: () => void }) {
               >
                 <div className="whitespace-nowrap">
                   <span className="sm:hidden">
-                    {gameMode === "blitz" ? "5+0" : gameMode === "rapid" ? "10+0" : "∞"}
+                    {gameMode === "blitz" ? "5+0" : gameMode === "rapid" ? "10+0" : gameMode === "practice" ? "15+10" : "∞"}
                   </span>
                   <span className="hidden sm:inline">
                     {gameMode === "blitz"
                       ? "Blitz 5+0"
                       : gameMode === "rapid"
                         ? "Rapid 10+0"
-                        : "Unlimited"}
+                        : gameMode === "practice" ? "Rapid 15+10" : "Unlimited"}
                   </span>
                 </div>
               </SelectTrigger>
@@ -79,6 +79,9 @@ export default function Navbar({ onHome }: { onHome?: () => void }) {
                 </SelectItem>
                 <SelectItem value="rapid" className="cursor-pointer py-2 text-xs font-medium focus:bg-surface-hover focus:text-foreground">
                   Rapid 10+0
+                </SelectItem>
+                <SelectItem value="practice" className="cursor-pointer py-2 text-xs font-medium focus:bg-surface-hover focus:text-foreground">
+                  Rapid 15+10
                 </SelectItem>
                 <SelectItem value="unlimited" className="cursor-pointer py-2 text-xs font-medium focus:bg-surface-hover focus:text-foreground">
                   Unlimited

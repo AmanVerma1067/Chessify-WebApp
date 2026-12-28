@@ -19,6 +19,8 @@ import { GameSoundEffects } from "@/components/sound-effects"
 import { cn } from "@/lib/utils"
 
 import dynamic from "next/dynamic"
+import { useState } from "react"
+import CoachBoard from "./coach-board"
 
 const Review = dynamic(() => import("./review"))
 
@@ -29,6 +31,7 @@ interface ChessGameProps {
 }
 
 function ChessGameContent({ onHome }: ChessGameProps) {
+  const [coach, setCoach] = useState(false)
   const isMobile = useMediaQuery("(max-width: 768px)")
   const backend = isMobile ? TouchBackend : HTML5Backend
 
@@ -178,6 +181,12 @@ function ChessGameContent({ onHome }: ChessGameProps) {
                     <option>Easy</option><option>Balanced</option><option>Challenge</option>
                   </select>
                 )}
+                {!result && !engineError && !usingFallback && (
+                  <button aria-pressed={coach} onClick={() => setCoach(!coach)}
+                    className="mr-2 h-9 rounded-lg border border-line px-2 aria-pressed:border-emerald-500 aria-pressed:bg-emerald-950 aria-pressed:text-emerald-200">
+                    Coach
+                  </button>
+                )}
                 {engineError ? (
                   <>
                     <span className="flex items-center gap-1.5">
@@ -209,7 +218,8 @@ function ChessGameContent({ onHome }: ChessGameProps) {
             )}
 
             <PlayerBar side={topSide} />
-            <Chessboard />
+            {gameType === "ai" && coach && !result && game.turn() === "w"
+              ? <CoachBoard key={game.fen()} /> : <Chessboard />}
             <PlayerBar side={bottomSide} />
           </section>
 

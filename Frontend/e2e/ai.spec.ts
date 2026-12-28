@@ -130,6 +130,13 @@ test("review and retry use separate WASM analysis and leave history intact", asy
   await page.getByRole("button", {name:"Resign", exact:true}).click()
   await page.getByRole("button", {name:"Review Game"}).click()
   await expect(page.getByText(/Best move ·/)).toBeVisible({timeout:15000})
+  if (process.env.SHOT_DIR) {
+    await page.setViewportSize({width:1280,height:900})
+    await page.waitForTimeout(600)
+    await page.screenshot({path:process.env.SHOT_DIR+"/review.png"})
+    await page.setViewportSize({width:360,height:800})
+    await page.screenshot({path:process.env.SHOT_DIR+"/review-mobile.png",fullPage:true})
+  }
   const move = (await page.locator("svg[aria-label^='Suggested move']").getAttribute("aria-label"))!.split(" ").pop()!
   await page.getByRole("button", {name:"Retry position"}).click()
   await play(page, move.slice(0,2), move.slice(2,4))
@@ -138,4 +145,24 @@ test("review and retry use separate WASM analysis and leave history intact", asy
   await expect(page.getByText(/Black to move/)).toBeVisible()
   await page.getByRole("button", {name:"Back to game"}).click()
   await expect(page.locator('[data-position="a3"] img')).toBeVisible()
+})
+
+for (const width of [360,390]) test("opt-in coaching and rapid practice at " + width, async ({ page }) => {
+  await page.setViewportSize({width,height:820})
+  await start(page)
+  await page.getByLabel("Time control").click()
+  await page.getByRole("option", {name:"Rapid 15+10"}).click()
+  const coach = page.getByRole("button", {name:"Coach", exact:true})
+  await expect(coach).toHaveAttribute("aria-pressed","false")
+  await coach.click()
+  const arrow = page.locator("svg[aria-label^='Suggested move']")
+  for (const n of [1,2,3]) {
+    await expect(arrow).toHaveCount(0)
+    await page.getByRole("button", {name:"Hint "+n+"/3"}).click({timeout:15000})
+  }
+  await expect(arrow).toBeVisible()
+  if (process.env.SHOT_DIR) await page.screenshot({path:process.env.SHOT_DIR+"/coach-"+width+".png"})
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  await coach.click()
+  await expect(arrow).toHaveCount(0)
 })
