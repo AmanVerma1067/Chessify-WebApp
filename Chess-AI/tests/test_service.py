@@ -32,6 +32,17 @@ class ServiceTests(unittest.TestCase):
             board.push_uci(uci)
         self.assertEqual(client.post("/get_bot_move", json={"fen":board.fen(),"moves":moves}).status_code, 422)
 
+    def test_difficulty(self):
+        client = main.app.test_client()
+        body = {"fen": chess.STARTING_FEN, "difficulty": "Hard"}
+        self.assertEqual(client.post("/get_bot_move", json=body).status_code, 400)
+        with patch.object(main.book, "get_move", return_value=None), patch.object(
+                main, "get_stockfish_move", return_value=chess.Move.from_uci("e2e4")) as choose:
+            for name, elo in [("Easy", 1320), ("Balanced", 1700), ("Challenge", 2000)]:
+                body["difficulty"] = name
+                self.assertEqual(client.post("/get_bot_move", json=body).status_code, 200)
+                self.assertEqual(choose.call_args.kwargs["elo"], elo)
+
     def test_book(self):
         self.assertEqual(request(chess.Board()), "book")
 

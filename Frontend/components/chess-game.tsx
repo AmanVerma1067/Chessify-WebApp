@@ -29,6 +29,8 @@ function ChessGameContent({ onHome }: ChessGameProps) {
   const backend = isMobile ? TouchBackend : HTML5Backend
 
   const {
+    difficulty,
+    chooseDifficulty,
     engineError,
     retryEngine,
     usingFallback,
@@ -161,6 +163,12 @@ function ChessGameContent({ onHome }: ChessGameProps) {
                         : "border-transparent bg-transparent text-muted-foreground",
                 )}
               >
+                {!engineError && (
+                  <select aria-label="Ami difficulty" value={difficulty} onChange={event => chooseDifficulty(event.target.value)}
+                    className="mr-2 h-9 rounded-lg border border-line bg-surface-panel px-2 font-semibold text-emerald-300">
+                    <option>Easy</option><option>Balanced</option><option>Challenge</option>
+                  </select>
+                )}
                 {engineError ? (
                   <>
                     <span className="flex items-center gap-1.5">

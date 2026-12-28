@@ -48,7 +48,12 @@ def position(data):
 @app.post("/get_bot_move")
 def get_bot_move():
     try:
-        board = position(request.get_json(silent=True))
+        data = request.get_json(silent=True)
+        board = position(data)
+        difficulty = data.get("difficulty", "Balanced")
+        presets = {"Easy": 1320, "Balanced": 1700, "Challenge": 2000}
+        if not isinstance(difficulty, str) or difficulty not in presets:
+            return error("invalid_difficulty", 400)
     except (TypeError, ValueError, IndexError, OverflowError):
         return error("invalid_position", 400)
     if board.is_game_over() or board.is_fifty_moves() or board.is_repetition(3):
@@ -58,7 +63,7 @@ def get_bot_move():
     if board.fullmove_number <= 10:
         candidates.append(("book", book.get_move))
     candidates.extend([
-        ("stockfish", get_stockfish_move),
+        ("stockfish", lambda b: get_stockfish_move(b, elo=presets[difficulty])),
         ("minimax", lambda b: find_best_move(b, depth=2, time_limit=0.6)),
     ])
     for name, choose in candidates:

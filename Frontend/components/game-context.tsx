@@ -104,6 +104,8 @@ function useGameController(gameType: Mode, gameId?: string) {
     flipBoard: () => {
       if (!pvp) setFlipped((value) => !value)
     },
+    difficulty: ai.difficulty,
+    chooseDifficulty: ai.chooseDifficulty,
     botThinking: ai.thinking,
     usingFallback: ai.usingFallback,
     engineError: !pvp && ai.error && !result,

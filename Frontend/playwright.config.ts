@@ -4,7 +4,7 @@ const flask = process.env.TEST_FLASK === "1"
 export default defineConfig({
   testDir: "./e2e",
   workers: 1,
-  use: { baseURL: "http://127.0.0.1:3210" },
+  use: { launchOptions: { executablePath: process.env.CHROMIUM_PATH }, baseURL: "http://127.0.0.1:3210" },
   webServer: [
     {
       timeout: 180000,

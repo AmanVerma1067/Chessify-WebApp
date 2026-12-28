@@ -105,3 +105,18 @@ test("drag to move and retry an illegal fallback without applying it", async ({ 
   await expect(page.locator('[data-position="e4"] img')).toHaveAttribute("src", "/pieces/wp.png")
   await expect(page.locator('[data-position="e7"] img')).toHaveAttribute("src", "/pieces/bp.png")
 })
+
+test("changing difficulty during a reply keeps the game and persists", async ({ page }) => {
+  await start(page)
+  const preset = page.getByLabel("Ami difficulty")
+  await expect(preset).toHaveValue("Balanced")
+  await preset.selectOption("Easy")
+  await play(page, "e2", "e4")
+  await preset.selectOption("Challenge")
+  await expect(page.locator('[data-current-move="true"]')).not.toHaveText("e4")
+  await expect(page.locator('[data-position="e4"] img')).toBeVisible()
+  await start(page)
+  await expect(preset).toHaveValue("Challenge")
+  await page.getByRole("button", {name: /Reveal strength/}).click()
+  await expect(page.getByRole("region", {name: "Ami engine strength details"})).toContainText("UCI Elo 2000")
+})

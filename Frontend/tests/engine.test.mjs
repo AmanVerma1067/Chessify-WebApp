@@ -79,3 +79,16 @@ test("unresponsive search is bounded and terminates the worker", async (t) => {
   await assert.rejects(pending, /timed out/)
   assert.ok(workers[0].terminated)
 })
+test("preset changes precede the next search", async t => {
+  const workers = installWorker(t)
+  const engine = new StockfishWorker()
+  const worker = {engine, raw: workers[0]}
+  for (const [difficulty, elo] of [["Easy", 1320], ["Challenge", 2000]]) {
+    const pending = worker.engine.search([], 350, new AbortController().signal, difficulty)
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(worker.raw.commands.at(-3), "setoption name UCI_Elo value " + elo)
+    worker.raw.line("bestmove e2e4")
+    await pending
+  }
+  worker.engine.close()
+})

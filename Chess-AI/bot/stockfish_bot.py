@@ -31,12 +31,12 @@ def get_stockfish_move(board: chess.Board, time_limit=0.35, elo=1700):
         if _engine is None:
             path = os.environ.get("STOCKFISH_PATH") or str(BUNDLED)
             _engine = chess.engine.SimpleEngine.popen_uci(path, timeout=1.5)
-        options = {}
-        if "UCI_LimitStrength" in _engine.options and "UCI_Elo" in _engine.options:
-            value = _engine.options["UCI_Elo"]
-            options = {"UCI_LimitStrength": True, "UCI_Elo": max(value.min, min(elo, value.max))}
-        elif "Skill Level" in _engine.options:
-            options = {"Skill Level": 1}
+        limit = _engine.options.get("UCI_LimitStrength")
+        value = _engine.options.get("UCI_Elo")
+        if (not limit or limit.type != "check" or not value or value.type != "spin"
+                or value.min is None or value.max is None or not value.min <= elo <= value.max):
+            return None
+        options = {"UCI_LimitStrength": True, "UCI_Elo": elo}
         result = _engine.play(board, chess.engine.Limit(time=time_limit, depth=7),
                               options=options, game=object())
         if result.move and result.move in board.legal_moves:
