@@ -16,10 +16,10 @@ test("production WASM loads, plays two legal moves and supports repeated undo", 
   expect((await wasm).headers()["content-type"]).toContain("application/wasm")
   await play(page, "e2", "e4")
   await expect(page.getByText("e4", { exact: true })).toBeVisible()
-  await expect(page.locator(".font-mono.bg-cyan-900")).not.toHaveText("e4")
+  await expect(page.locator('[data-current-move="true"]')).not.toHaveText("e4")
   await play(page, "g1", "f3")
   await expect(page.getByText("Nf3", { exact: true })).toBeVisible()
-  await expect(page.locator(".font-mono.bg-cyan-900")).not.toHaveText("Nf3")
+  await expect(page.locator('[data-current-move="true"]')).not.toHaveText("Nf3")
   expect(requests.filter((url) => url.endsWith(".wasm"))).toHaveLength(1)
   expect(requests.some((url) => url.includes("/api/chess"))).toBe(false)
   await page.getByRole("tab", { name: "Controls" }).click()
@@ -38,7 +38,7 @@ test("worker error and offline Flask show retry, without random moves", async ({
   await expect(retry).toBeVisible({ timeout: 16000 })
   await page.unroute("**/*.wasm")
   await retry.click()
-  await expect(page.locator(".font-mono.bg-cyan-900")).not.toHaveText("e4")
+  await expect(page.locator('[data-current-move="true"]')).not.toHaveText("e4")
   await expect(retry).toBeHidden()
 })
 
@@ -50,7 +50,7 @@ test("browser falls back through the real Next proxy to local Flask", async ({ p
   await play(page, "a2", "a3")
   const data = await (await response).json()
   expect(["stockfish", "minimax"]).toContain(data.source)
-  await expect(page.locator(".font-mono.bg-cyan-900")).not.toHaveText("a3")
+  await expect(page.locator('[data-current-move="true"]')).not.toHaveText("a3")
 })
 
 for (const action of ["Undo Last Move", "New Game", "Resign Game"]) {
