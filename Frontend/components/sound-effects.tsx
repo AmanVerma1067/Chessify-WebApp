@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react"
 import { Volume2, VolumeX } from "lucide-react"
 import { useGame } from "@/components/game-context"
 import {
+  isSoundMuted,
   playChessSound,
   toggleSoundMuted,
   unlockAudio,
@@ -47,10 +48,15 @@ export function GameSoundEffects() {
   })
 
   useEffect(() => {
-    const onGesture = () => unlockAudio()
+    const onGesture = () => {
+      if (!isSoundMuted()) unlockAudio()
+    }
+    // Touch browsers may grant audio activation only on release.
+    window.addEventListener("pointerup", onGesture, { passive: true })
     window.addEventListener("pointerdown", onGesture, { passive: true })
     window.addEventListener("keydown", onGesture, { passive: true })
     return () => {
+      window.removeEventListener("pointerup", onGesture)
       window.removeEventListener("pointerdown", onGesture)
       window.removeEventListener("keydown", onGesture)
     }

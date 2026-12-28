@@ -15,7 +15,8 @@ export type ChessSound =
 export const SOUND_MUTE_STORAGE_KEY = "chessify.soundMuted"
 
 let audioCtx: AudioContext | null = null
-let masterBus: AudioNode | null = null
+const MASTER_GAIN = 0.85
+let masterBus: GainNode | null = null
 let noiseBuffer: AudioBuffer | null = null
 let cachedMuted: boolean | null = null
 const listeners = new Set<() => void>()
@@ -38,11 +39,20 @@ function getServerSnapshot(): boolean {
   return false
 }
 
+function applyMute(muted: boolean) {
+  cachedMuted = muted
+  // Fade even already-scheduled endgame sounds without a hard cut.
+  if (masterBus && audioCtx?.state !== "closed") {
+    const { gain, context } = masterBus
+    gain.setTargetAtTime(muted ? 0 : MASTER_GAIN, context.currentTime, 0.005)
+  }
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener)
   const onStorage = (event: StorageEvent) => {
     if (event.key === SOUND_MUTE_STORAGE_KEY || event.key === null) {
-      cachedMuted = readStoredMuted()
+      applyMute(readStoredMuted())
       listener()
     }
   }
@@ -58,7 +68,7 @@ export function isSoundMuted(): boolean {
 }
 
 export function setSoundMuted(muted: boolean) {
-  cachedMuted = muted
+  applyMute(muted)
   try {
     window.localStorage.setItem(SOUND_MUTE_STORAGE_KEY, String(muted))
   } catch {
@@ -81,7 +91,9 @@ function getAudioContext(): AudioContext | null {
     window.AudioContext ||
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!Ctor) return null
-  if (!audioCtx) {
+  if (!audioCtx || audioCtx.state === "closed") {
+    masterBus = null
+    noiseBuffer = null
     try {
       audioCtx = new Ctor()
     } catch {
@@ -94,7 +106,7 @@ function getAudioContext(): AudioContext | null {
 function getMasterBus(ctx: AudioContext): AudioNode {
   if (masterBus) return masterBus
   const gain = ctx.createGain()
-  gain.gain.value = 0.9
+  gain.gain.value = MASTER_GAIN
   if (typeof ctx.createDynamicsCompressor === "function") {
     const comp = ctx.createDynamicsCompressor()
     comp.threshold.value = -10
@@ -128,7 +140,7 @@ function getNoiseBuffer(ctx: AudioContext): AudioBuffer {
 /** Call from a user interaction handler to unlock audio on mobile browsers. */
 export function unlockAudio() {
   const ctx = getAudioContext()
-  if (ctx && ctx.state === "suspended") {
+  if (ctx && ctx.state !== "running") {
     ctx.resume().catch(() => {})
   }
 }
@@ -229,6 +241,29 @@ function playChimeNote(
   })
 }
 
+// A short contact click followed by two wood resonances. Slight variation
+// keeps consecutive moves distinct without loading or decoding any samples.
+function playImpact(ctx: AudioContext, pitch: number, strength: number, delay = 0) {
+  const base = pitch * (0.975 + Math.random() * 0.05)
+  playWoodClick(ctx, { freq: base * 4.8, q: 1.7, gain: 0.4 * strength, delay, duration: 0.032 })
+  playTone(ctx, {
+    type: "triangle",
+    freqStart: base,
+    freqEnd: base * 0.85,
+    filterFreq: 1500,
+    gain: 0.36 * strength,
+    delay,
+    duration: 0.105,
+  })
+  playTone(ctx, {
+    type: "sine",
+    freqStart: base * 2.42,
+    gain: 0.16 * strength,
+    delay,
+    duration: 0.052,
+  })
+}
+
 export function playChessSound(sound: ChessSound) {
   if (isSoundMuted()) return
   const ctx = getAudioContext()
@@ -236,73 +271,23 @@ export function playChessSound(sound: ChessSound) {
 
   switch (sound) {
     case "move":
-      // Warm wooden tock clearly audible on phone and laptop speakers.
-      playWoodClick(ctx, { freq: 1450, q: 2.0, gain: 0.28, duration: 0.022 })
-      playTone(ctx, {
-        type: "triangle",
-        freqStart: 360,
-        freqEnd: 165,
-        gain: 0.42,
-        duration: 0.085,
-        filterFreq: 1350,
-      })
-      playTone(ctx, {
-        type: "sine",
-        freqStart: 620,
-        freqEnd: 310,
-        gain: 0.17,
-        duration: 0.042,
-      })
+      playImpact(ctx, 355, 1)
       break
 
     case "capture":
-      // Crisp piece-collision clack with fuller body and settle tap.
-      playWoodClick(ctx, { freq: 1950, q: 1.8, gain: 0.4, duration: 0.032 })
-      playTone(ctx, {
-        type: "triangle",
-        freqStart: 290,
-        freqEnd: 118,
-        gain: 0.52,
-        duration: 0.115,
-        filterFreq: 1600,
-      })
-      playTone(ctx, {
-        type: "sine",
-        freqStart: 780,
-        freqEnd: 290,
-        gain: 0.22,
-        duration: 0.048,
-      })
-      playWoodClick(ctx, { freq: 1220, q: 2.4, gain: 0.2, delay: 0.044, duration: 0.022 })
+      playWoodClick(ctx, { freq: 2140, q: 1.8, gain: 0.48, duration: 0.036 })
+      playImpact(ctx, 292, 1.2, 0.025)
       break
 
     case "castle":
-      // Distinct two-step wooden tap (king then rook).
-      playWoodClick(ctx, { freq: 1350, q: 2.1, gain: 0.25, duration: 0.022 })
-      playTone(ctx, {
-        type: "triangle",
-        freqStart: 320,
-        freqEnd: 155,
-        gain: 0.36,
-        duration: 0.075,
-        filterFreq: 1250,
-      })
-      playWoodClick(ctx, { freq: 1600, q: 2.0, gain: 0.27, delay: 0.095, duration: 0.022 })
-      playTone(ctx, {
-        type: "triangle",
-        freqStart: 395,
-        freqEnd: 185,
-        gain: 0.38,
-        delay: 0.095,
-        duration: 0.08,
-        filterFreq: 1400,
-      })
+      playImpact(ctx, 395, 0.8)
+      playImpact(ctx, 310, 0.95, 0.105)
       break
 
     case "check":
       // Clear, pleasant two-note chime (D5 -> A5) with subtle harmonic warmth.
-      playChimeNote(ctx, { freq: 587.33, gain: 0.28, duration: 0.2 })
-      playChimeNote(ctx, { freq: 880, gain: 0.22, delay: 0.07, duration: 0.24 })
+      playChimeNote(ctx, { freq: 587.33, gain: 0.22, duration: 0.2 })
+      playChimeNote(ctx, { freq: 880, gain: 0.16, delay: 0.07, duration: 0.24 })
       break
 
     case "victory":
@@ -320,7 +305,7 @@ export function playChessSound(sound: ChessSound) {
       playChimeNote(ctx, { freq: 587.33, gain: 0.24, delay: 0.03, duration: 0.42 }) // D5
       playChimeNote(ctx, { freq: 739.99, gain: 0.22, delay: 0.12, duration: 0.46 }) // F#5
       playChimeNote(ctx, { freq: 880.0, gain: 0.24, delay: 0.21, duration: 0.56 }) // A5
-      playChimeNote(ctx, { freq: 1174.66, gain: 0.26, delay: 0.31, duration: 0.78 }) // D6
+      playChimeNote(ctx, { freq: 1174.66, gain: 0.18, delay: 0.31, duration: 0.78 }) // D6
       break
 
     case "draw":
