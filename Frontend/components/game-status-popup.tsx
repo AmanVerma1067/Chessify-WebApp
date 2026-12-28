@@ -1,63 +1,31 @@
 "use client"
 
-import type React from "react"
-import { useEffect, useState } from "react"
+
+import { useState } from "react"
 import { useGame } from "@/components/game-context"
 import { motion, AnimatePresence } from "framer-motion"
 import { X, Trophy, Handshake, Clock, RefreshCw, Home } from "lucide-react"
 import { useRouter } from "next/navigation"
 
-export default function GameStatusPopup() {
-  const { gameState, timeoutColor, game, resetGame, gameType } = useGame()
-  const [showPopup, setShowPopup] = useState(false)
-  const [message, setMessage] = useState("")
-  const [icon, setIcon] = useState<React.ReactNode>(null)
+export default function GameStatusPopup({onHome}: {onHome?: () => void}) {
+  const { result, status, resetGame, gameType } = useGame()
+  const [dismissed, setDismissed] = useState<typeof result>(null)
   const router = useRouter()
-
-  useEffect(() => {
-    if (gameState === "playing" || gameState === "check") {
-      setShowPopup(false)
-      return
-    }
-
-    let statusMessage = ""
-    let statusIcon = null
-
-    if (gameState === "timeout") {
-      statusMessage = `Time's Up! ${timeoutColor === "w" ? "White" : "Black"} ran out of time`
-      statusIcon = <Clock className="h-8 w-8 text-red-400" />
-    } else if (gameState === "checkmate") {
-      const winner = game.turn() === "w" ? "Black" : "White"
-      statusMessage = `Checkmate! ${winner} wins the game`
-      statusIcon = <Trophy className="h-8 w-8 text-yellow-400" />
-    } else if (gameState === "stalemate") {
-      statusMessage = "Stalemate! The game is a draw"
-      statusIcon = <Handshake className="h-8 w-8 text-blue-400" />
-    } else if (gameState === "draw") {
-      statusMessage = "Draw! The game ends in a tie"
-      statusIcon = <Handshake className="h-8 w-8 text-blue-400" />
-    }
-
-    if (statusMessage) {
-      setMessage(statusMessage)
-      setIcon(statusIcon)
-      setShowPopup(true)
-    }
-  }, [gameState, timeoutColor, game])
+  const Icon = result?.reason === "timeout" ? Clock : result?.winner ? Trophy : Handshake
 
   const handleRematch = () => {
     if (gameType === "pvp") {
       // In PvP, navigate home so a new room can be created
-      router.push("/")
+      router.push("/?lobby=1")
     } else {
       resetGame()
-      setShowPopup(false)
+
     }
   }
 
   return (
     <AnimatePresence>
-      {showPopup && (
+      {result && result !== dismissed && (
         <motion.div
           initial={{ opacity: 0, y: 50, scale: 0.9 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -71,16 +39,16 @@ export default function GameStatusPopup() {
                 animate={{ scale: 1 }}
                 transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
               >
-                {icon}
+                <Icon className="h-8 w-8" />
               </motion.div>
 
               <div className="flex-1">
                 <div className="text-xl font-bold text-gray-100 mb-1">Game Over</div>
-                <div className="text-base text-gray-300">{message}</div>
+                <div className="text-base text-gray-300">{status}</div>
               </div>
 
               <motion.button
-                onClick={() => setShowPopup(false)}
+                onClick={() => setDismissed(result)}
                 className="p-2 rounded-full hover:bg-gray-700 transition-colors self-start"
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
@@ -104,7 +72,7 @@ export default function GameStatusPopup() {
                 )}
               </motion.button>
               <motion.button
-                onClick={() => router.push("/")}
+                onClick={() => onHome ? onHome() : router.push("/")}
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.97 }}
                 className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-gray-700 hover:bg-gray-600 text-white font-semibold text-sm transition-colors"

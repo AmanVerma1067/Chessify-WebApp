@@ -12,16 +12,12 @@ interface ChessPieceProps {
 }
 
 export default function ChessPiece({ type, color, position }: ChessPieceProps) {
-  const { assignedColor, gameType, gameState } = useGame()
-
-  const canDrag =
-    gameType === "ai"
-      ? color === "w" && gameState === "playing"
-      : color === assignedColor && gameState === "playing" && assignedColor !== "spectator"
+  const { assignedColor, canMove, selectPiece } = useGame()
+  const canDrag = canMove && color === assignedColor
 
   const [{ isDragging }, drag] = useDrag({
     type: "piece",
-    item: { type, color, position },
+    item: () => { selectPiece(position); return { type, color, position } },
     canDrag: () => canDrag,
     collect: (monitor) => ({
       isDragging: !!monitor.isDragging(),

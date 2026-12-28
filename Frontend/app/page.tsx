@@ -1,7 +1,7 @@
 "use client"
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { Suspense, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import ChessGame from "@/components/chess-game"
 import { ThemeProvider } from "@/components/theme-provider"
 import { ChessIcon } from "@/components/chess-icon"
@@ -14,7 +14,12 @@ type Screen = "landing" | "pvp-lobby" | "ai-game"
 const CHESS_PATTERN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='40' height='40' fill='%23ffffff08'/%3E%3Crect x='40' y='40' width='40' height='40' fill='%23ffffff08'/%3E%3C/svg%3E")`
 
 export default function Home() {
-  const [screen, setScreen] = useState<Screen>("landing")
+  return <Suspense><HomeContent /></Suspense>
+}
+
+function HomeContent() {
+  const params = useSearchParams()
+  const [screen, setScreen] = useState<Screen>(params?.get("lobby") ? "pvp-lobby" : "landing")
   const [joinCode, setJoinCode] = useState("")
   const router = useRouter()
 
@@ -38,7 +43,7 @@ export default function Home() {
         }}
       >
         {screen === "ai-game" ? (
-          <ChessGame mode="ai" />
+          <ChessGame mode="ai" onHome={() => setScreen("landing")} />
         ) : screen === "landing" ? (
           /* ── LANDING ── */
           <div className="flex flex-col items-center justify-center min-h-screen gap-10 px-4">

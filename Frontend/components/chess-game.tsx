@@ -15,16 +15,17 @@ import PromotionDialog from "@/components/promotion-dialog"
 interface ChessGameProps {
   mode?: "ai" | "pvp"
   gameId?: string
+  onHome?: () => void
 }
 
-function ChessGameContent() {
+function ChessGameContent({ onHome }: ChessGameProps) {
   const isMobile = useMediaQuery("(max-width: 768px)")
   const backend = isMobile ? TouchBackend : HTML5Backend
 
   const {
-    showPromotionDialog,
+    engineError, retryEngine, botThinking,
     pendingPromotion,
-    playerColor,
+
     handlePromotion,
     cancelPromotion,
     game,
@@ -39,7 +40,7 @@ function ChessGameContent() {
   return (
     <DndProvider backend={backend}>
       <div className="flex flex-col min-h-screen bg-slate-950">
-        <Navbar />
+        <Navbar onHome={onHome} />
         <div className="flex flex-col md:flex-row flex-1 gap-4 p-4 max-w-7xl mx-auto w-full">
           <div className="w-full md:w-3/5 space-y-4">
             <MaterialDisplay />
@@ -66,6 +67,10 @@ function ChessGameContent() {
               </div>
             )}
 
+            {gameType === "ai" && <div role="status" className="text-sm text-slate-300">
+              {engineError ? <>AI unavailable. Clock paused. <button className="underline" onClick={retryEngine}>Retry</button></> :
+                botThinking ? "AI is thinking…" : null}
+            </div>}
             <Chessboard />
           </div>
           <div className="w-full md:w-2/5 mt-4 md:mt-0">
@@ -73,23 +78,23 @@ function ChessGameContent() {
           </div>
         </div>
         <Footer />
-        <GameStatusPopup />
+        <GameStatusPopup onHome={onHome} />
         <PromotionDialog
-          isOpen={showPromotionDialog}
-          color={playerColor}
+          isOpen={!!pendingPromotion}
+          color={game.turn()}
           onPromote={handlePromotion}
           onCancel={cancelPromotion}
-          position={pendingPromotion?.position || { x: 0, y: 0 }}
+
         />
       </div>
     </DndProvider>
   )
 }
 
-export default function ChessGame({ mode = "ai", gameId }: ChessGameProps) {
+export default function ChessGame({ mode = "ai", gameId, onHome }: ChessGameProps) {
   return (
     <GameProvider mode={mode} gameId={gameId}>
-      <ChessGameContent />
+      <ChessGameContent onHome={onHome} />
     </GameProvider>
   )
 }

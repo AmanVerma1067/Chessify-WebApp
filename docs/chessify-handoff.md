@@ -7,3 +7,4 @@ Branch `modernization` from fa6456b. [Plan and audit](chessify-modernization-pla
 - Next — restore checks, then gameplay, engine and multiplayer.
 - Foundation — pinned npm dependencies, aligned chess.js, Next 16.5.3 security update, restored type validation and ESLint. Typecheck and production build passed. Lint exposed eight existing React state/effect violations in the provider, chat and result popup. Resolve in phase 1. React 18 deprecation warning retained to avoid a major upgrade.
 - Strength preference — request UCI_LimitStrength with UCI_Elo 1320 when supported, use modest search budgets throughout. No exact rating claim.
+- Phase 1 — lib/chess/game.ts and the AI/clock hooks drive GameProvider. Typed board, drag/drop, tap, promotion, results, chat and controls integrated. Five Node tests cover rules, clocks and undo. AI requests are abortable and identity-checked. The legacy room adapter will be replaced in phase 3.

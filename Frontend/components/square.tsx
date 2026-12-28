@@ -27,10 +27,11 @@ export default function Square({
   isSelected = false,
   isLegalMove = false,
 }: SquareProps) {
-  const { makeMove, selectPiece, selectedPiece, playerColor, game } = useGame()
+  const { makeMove, selectPiece, selectedPiece, assignedColor, game, canMove } = useGame()
 
   const [{ isOver, canDrop }, drop] = useDrop({
     accept: "piece",
+    canDrop: (item: { position: Coordinate }) => canMove && game.moves({ square: item.position, verbose: true }).some(m => m.to === position),
     drop: (item: { position: Coordinate }) => {
       makeMove(item.position, position)
     },
@@ -42,6 +43,7 @@ export default function Square({
 
   // Handle click for click-to-move functionality
   const handleClick = () => {
+    if (!canMove) return
     const piece = game.get(position)
 
     // If a piece is already selected
@@ -55,7 +57,7 @@ export default function Square({
         selectPiece(null)
       }
       // If clicking on another piece of the same color, select that piece instead
-      else if (piece && piece.color === playerColor) {
+      else if (piece && piece.color === assignedColor) {
         selectPiece(position)
       }
       // If clicking elsewhere, deselect the current piece
@@ -64,7 +66,7 @@ export default function Square({
       }
     }
     // If no piece is selected and clicking on a piece of the player's color
-    else if (piece && piece.color === playerColor) {
+    else if (piece && piece.color === assignedColor) {
       selectPiece(position)
     }
   }

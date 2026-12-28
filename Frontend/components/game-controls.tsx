@@ -1,4 +1,5 @@
 "use client"
+import { useRouter } from "next/navigation"
 
 import { useState } from "react"
 import { useGame } from "@/components/game-context"
@@ -18,40 +19,24 @@ import { formatTime } from "@/lib/utils"
 import { motion } from "framer-motion"
 
 export default function GameControls() {
+  const router = useRouter()
   const {
     undoMove,
     resetGame,
     resignGame,
     flipBoard,
-    gameState,
-    playerColor,
-    timeoutColor,
+    canUndo, canResign, assignedColor, status,
     game,
     timeWhite,
     timeBlack,
     gameMode,
-    history,
+
     gameType,
   } = useGame()
 
 
   const [resignDialogOpen, setResignDialogOpen] = useState(false)
   const [resetDialogOpen, setResetDialogOpen] = useState(false)
-
-  const getGameStatusMessage = () => {
-    if (gameState === "timeout") {
-      return `${timeoutColor === "w" ? "White" : "Black"} ran out of time`
-    } else if (gameState === "checkmate") {
-      const winner = game.turn() === "w" ? "Black" : "White"
-      return `Checkmate! ${winner} wins`
-    } else if (gameState === "stalemate") {
-      return "Stalemate! Game drawn"
-    } else if (gameState === "draw") {
-      return "Draw! Game over"
-    } else {
-      return gameState.charAt(0).toUpperCase() + gameState.slice(1)
-    }
-  }
 
   return (
     <motion.div
@@ -93,7 +78,7 @@ export default function GameControls() {
           <Button
             variant="outline"
             onClick={() => undoMove()}
-            disabled={gameState !== "playing" || history.length === 0 || gameType === "pvp"}
+            disabled={!canUndo}
             className="w-full flex items-center text-base font-medium h-12 hover:bg-blue-600/20 transition-all duration-200"
           >
             <Undo2 className="mr-3 h-5 w-5" />
@@ -127,7 +112,7 @@ export default function GameControls() {
         <Button
           variant="outline"
           onClick={() => setResignDialogOpen(true)}
-          disabled={gameState !== "playing"}
+          disabled={!canResign}
           className="flex items-center text-base font-medium h-12 text-red-400 hover:text-red-300 hover:bg-red-600/20 transition-all duration-200"
         >
           <Flag className="mr-3 h-5 w-5" />
@@ -148,11 +133,11 @@ export default function GameControls() {
         <div className="text-base space-y-2">
           <p className="text-gray-200">
             <span className="font-medium">Status:</span>{" "}
-            <span className="ml-2">{getGameStatusMessage()}</span>
+            <span className="ml-2">{status}</span>
           </p>
           <p className="text-gray-200">
             <span className="font-medium">Playing as:</span>{" "}
-            <span className="ml-2">{playerColor === "w" ? "White" : "Black"}</span>
+            <span className="ml-2">{assignedColor === "spectator" ? "Spectator" : assignedColor === "w" ? "White" : "Black"}</span>
           </p>
           <p className="text-gray-200">
             <span className="font-medium">Turn:</span>{" "}
@@ -196,7 +181,7 @@ export default function GameControls() {
           <AlertDialogHeader>
             <AlertDialogTitle className="text-lg text-gray-100">Start a new game?</AlertDialogTitle>
             <AlertDialogDescription className="text-base text-gray-300">
-              The current game will be abandoned and a new game will begin.
+              {gameType === "pvp" ? "Leave this room and return to the lobby? The clock will keep running." : "The current game will be abandoned and a new game will begin."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -204,7 +189,7 @@ export default function GameControls() {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => { resetGame(); setResetDialogOpen(false) }}
+              onClick={() => { if (gameType === "pvp") router.push("/?lobby=1"); else resetGame(); setResetDialogOpen(false) }}
               className="text-base bg-blue-600 hover:bg-blue-700"
             >
               New Game
@@ -213,9 +198,6 @@ export default function GameControls() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <div className="mt-3 p-2 bg-gray-800/30 rounded text-xs text-gray-400 text-center">
-        Powered by Chessify AI | Depth: 3
-      </div>
     </motion.div>
   )
 }

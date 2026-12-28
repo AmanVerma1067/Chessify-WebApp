@@ -8,7 +8,7 @@ import ChessPiece from "@/components/chess-piece"
 import { Card } from "@/components/ui/card"
 
 export default function Chessboard() {
-  const { fen, gameState, lastMove, legalMoves, selectedPiece, boardFlipped, game } = useGame()
+  const { inCheck, lastMove, legalMoves, selectedPiece, boardFlipped, game } = useGame()
   const board = game.board()
 
   // Create the 8x8 board
@@ -60,17 +60,13 @@ export default function Chessboard() {
         const isLastMove = !!lastMove && (position === lastMove.from || position === lastMove.to)
 
         // Check if this square is in check
-        const isCheck =
-          gameState === "check" &&
-          !!piece &&
-          piece.type === "k" &&
-          ((piece.color === "w" && fen.includes(" w ")) || (piece.color === "b" && fen.includes(" b ")))
+        const isCheck = inCheck && piece?.type === "k" && piece.color === game.turn()
 
         // Check if this square is selected
         const isSelected = position === selectedPiece
 
         // Check if this square is a legal move for the selected piece
-        const isLegalMove = !!selectedPiece && legalMoves[selectedPiece]?.includes(position)
+        const isLegalMove = legalMoves.some(move => move.to === position)
 
         squares.push(
           <Square

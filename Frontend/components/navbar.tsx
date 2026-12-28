@@ -1,10 +1,12 @@
 "use client"
+import { useRouter } from "next/navigation"
 import { useGame } from "@/components/game-context"
 import { ChessIcon } from "@/components/chess-icon"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { formatTime } from "@/lib/utils"
 
-export default function Navbar() {
+export default function Navbar({onHome}: {onHome?: () => void}) {
+  const router = useRouter()
   const { gameMode, setGameMode, timeWhite, timeBlack, gameType } = useGame()
 
   return (
@@ -46,9 +48,9 @@ export default function Navbar() {
               </span>
             )}
 
-            {/* Back to home — full reload to reset state */}
+            {/* Back to home */}
             <button
-              onClick={() => { window.location.href = "/" }}
+              onClick={() => { onHome ? onHome() : router.push("/") }}
               className="hidden md:inline-flex items-center gap-1 text-sm text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
             >
               ← Home

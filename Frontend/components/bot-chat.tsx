@@ -6,86 +6,18 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Loader2, Bot, AlertCircle, Send, Users } from "lucide-react"
 import { motion } from "framer-motion"
 
-interface ChatMessage {
-  id: number
-  text: string
-  sender: "bot" | "system" | "pvp"
-  color?: string
-  timestamp: Date
-}
+const replies = ["Interesting move.", "Let’s see where this goes.", "Thinking ahead…", "Your turn! Make it count.", "Let’s keep the game going."]
 
 export default function BotChat() {
-  const { botThinking, botMessage, gameState, timeoutColor, gameType, pvpChatMessages, sendChat, assignedColor } = useGame()
-
-  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const { botThinking, history, status, result, inCheck, gameType, pvpChatMessages, sendChat, assignedColor, game } = useGame()
   const [pvpInput, setPvpInput] = useState("")
-  const didMountRef = useRef(false)
   const scrollAreaRef = useRef<HTMLDivElement>(null)
-
-  // AI mode init
-  useEffect(() => {
-    if (gameType === "ai" && !didMountRef.current) {
-      setMessages([
-        {
-          id: 0,
-          text: "Hello! I'm Chessify AI v2 by Aman Verma. Ready for an enhanced chess experience?",
-          sender: "bot",
-          timestamp: new Date(),
-        },
-      ])
-      didMountRef.current = true
-    }
-  }, [gameType])
-
-  // AI bot messages
-  useEffect(() => {
-    if (gameType !== "ai" || !didMountRef.current || !botMessage) return
-    if (botMessage.startsWith("Hello! I'm Chessify AI v2")) return
-    setMessages((prev) => [
-      ...prev.slice(-5),
-      { id: prev.length, text: botMessage, sender: "bot", timestamp: new Date() },
-    ])
-  }, [botMessage, gameType])
-
-  // AI game state messages
-  useEffect(() => {
-    if (gameType !== "ai") return
-    let text: string | null = null
-    if (gameState === "check") text = "⛁ Check! Your king is under threat."
-    else if (gameState === "checkmate") {
-      const winner = timeoutColor === "w" ? "Black" : "White"
-      text = `🏁 Game Over! ${winner} wins by checkmate.`
-    } else if (gameState === "stalemate") text = "🚫 Draw by stalemate - no legal moves remain."
-    else if (gameState === "draw") text = "🤝 Draw agreed or insufficient material."
-    else if (gameState === "timeout") {
-      const loser = timeoutColor === "w" ? "White" : "Black"
-      text = `⌛ Game Over! ${loser} ran out of time.`
-    }
-
-    if (text) {
-      setMessages((prev) => [
-        ...prev.slice(-5),
-        { id: prev.length, text, sender: "system", timestamp: new Date() },
-      ])
-    }
-  }, [gameState, timeoutColor, gameType])
-
-  // PvP chat messages from socket
-  useEffect(() => {
-    if (gameType !== "pvp") return
-    if (pvpChatMessages.length === 0) return
-    const last = pvpChatMessages[pvpChatMessages.length - 1]
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: prev.length,
-        text: last.text,
-        sender: "pvp",
-        color: last.color,
-        timestamp: new Date(last.timestamp),
-      },
-    ])
-  }, [pvpChatMessages, gameType])
+  const messages = gameType === "pvp"
+    ? pvpChatMessages.map((m, id) => ({ ...m, id, sender: "pvp" }))
+    : ["Hello! I’m Chessify AI. Ready to play?",
+      ...history.filter(move => move.color === "b").map((move, index) => move.san + " — " + replies[index % replies.length]),
+      ...(result ? [status] : inCheck ? [(game.turn() === "w" ? "White" : "Black") + " is in check."] : [])
+    ].slice(-6).map((text, id) => ({ id, text, sender: "bot", timestamp: 0, color: "" }))
 
   // Auto-scroll
   useEffect(() => {
@@ -93,15 +25,7 @@ export default function BotChat() {
       "[data-radix-scroll-area-viewport]"
     ) as HTMLDivElement | null
     if (viewport) viewport.scrollTop = viewport.scrollHeight
-  }, [messages, botThinking])
-
-  const formatTimestamp = (ts: Date) => {
-    const diff = Math.floor((Date.now() - ts.getTime()) / 1000)
-    if (diff < 10) return "Just now"
-    if (diff < 60) return `${diff}s ago`
-    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`
-    return ts.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-  }
+  }, [messages.length, history, pvpChatMessages, botThinking])
 
   const getSenderLabel = (color?: string) => {
     if (color === "w") return "White"
@@ -173,7 +97,7 @@ export default function BotChat() {
                     </p>
                   )}
                   <p className="text-base leading-relaxed text-slate-100">{message.text}</p>
-                  <p className="text-xs text-slate-500 mt-1">{formatTimestamp(message.timestamp)}</p>
+                  <p className="text-xs text-slate-500 mt-1">{message.timestamp ? new Date(message.timestamp).toLocaleTimeString() : null}</p>
                 </div>
               </div>
             </motion.div>
@@ -212,7 +136,7 @@ export default function BotChat() {
         </div>
       ) : (
         <div className="mt-3 p-2 bg-slate-800/50 rounded text-xs text-slate-400 text-center border border-slate-700">
-          Powered by Chessify AI | Depth: 3
+          Chessify AI
         </div>
       )}
     </motion.div>

@@ -1,6 +1,7 @@
 // components/promotion-dialog.tsx
 "use client"
 
+import Image from "next/image"
 import { motion, AnimatePresence } from "framer-motion"
 import { Card } from "@/components/ui/card"
 
@@ -9,15 +10,14 @@ interface PromotionDialogProps {
   color: "w" | "b"
   onPromote: (piece: "q" | "r" | "b" | "n") => void
   onCancel: () => void
-  position: { x: number; y: number }
+
 }
 
 export default function PromotionDialog({
   isOpen,
   color,
   onPromote,
-  onCancel,
-  position
+  onCancel
 }: PromotionDialogProps) {
   const pieces = [
     { type: "q", name: "Queen" },
@@ -48,11 +48,10 @@ export default function PromotionDialog({
             initial={{ opacity: 0, scale: 0.8, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.8, y: 20 }}
-            className="fixed z-50"
-            style={{
-              left: Math.min(position.x, window.innerWidth - 280),
-              top: Math.min(position.y, window.innerHeight - 200),
-            }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Choose promotion piece"
+            className="fixed inset-0 m-auto z-50 w-[min(92vw,320px)] h-fit max-h-[95dvh] overflow-y-auto"
           >
             <Card className="p-4 bg-gray-800/95 backdrop-blur-sm border-gray-600 shadow-2xl">
               <h3 className="text-lg font-semibold text-white mb-4 text-center">
@@ -68,7 +67,7 @@ export default function PromotionDialog({
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                   >
-                    <img
+                    <Image width={48} height={48}
                       src={getPieceImage(piece.type) || "/placeholder.svg"}
                       alt={piece.name}
                       className="w-12 h-12 mb-2"
