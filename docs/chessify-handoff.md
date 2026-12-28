@@ -1,49 +1,67 @@
-# Chessify handoff
+# Chessify final handoff
 
-**Phases 1–4 complete on `modernization` from fa6456b.** Main and hosted services untouched. Phase 4 UI modernization and cleanup are finished per the [Helium UI brief](helium-ui-brief.md). See the [audit and implementation record](chessify-modernization-plan.md). Use `git diff --name-status fa6456b...HEAD` for the full branch inventory and `git diff --name-status ecba952...HEAD` for Phase 4 UI changes.
+**Branch:** `modernization` (branched from `fa6456b`; `main` and hosted services untouched).
+**Status:** Phases 1–4 plus all requested follow-ups complete. AI and PvP manually tested and confirmed working locally by Aman. Ready for Astra's final review and coordinated release.
 
-## Stable interfaces
+## Completed changes
 
-- UI reads `GameContextValue` through `useGame()`. Full field list and actions are in the [UI brief](helium-ui-brief.md#stable-ui-contract). Provider, hooks, rules, networking, engine, public engine assets, API route, both backends, dependency files and deployment configuration remain untouched by Phase 4.
-- AI primary is the reusable single-threaded Stockfish 19 Lite worker. Both Stockfish builds advertise 1320 as minimum. Requests use limited strength, depth 7 and up to 350 ms. No measured Elo claim. Flask uses the PGN book, native Stockfish or bounded depth-two custom Minimax. Failed searches pause for explicit Retry.
-- `POST /api/chess` forwards `{fen, moves?}` to `POST /get_bot_move`. Moves are UCI from start. Success returns `{move, new_fen, source}`. Errors include `error.code`. Missing server-only FLASK_URL disables fallback.
-- Multiplayer uses the [room protocol](../Chess-PvP/README.md). The server owns chess.js history, clocks, chat and results. Seats survive refresh in the same browser tab. Clocks run through disconnect. Both missing for 90 seconds abandons the game unless timeout occurs first. No PvP undo, local reset or rematch.
+- **Phases 1–3 (Astra, `fa6456b..ecba952`):** Foundation (Next 16.5.3, npm, `chess.js` 1.4.0, strict `tsc`/ESLint), replayable move stack and clock/undo transitions, Stockfish.js 19.0.2 Lite Single worker + bounded Flask proxy fallback, single-session Socket.IO rooms with 256-bit reconnect tokens, versioned snapshots, server-owned clocks, chat and optional ordered PostgreSQL analytics.
+- **Phase 4 UI modernization & cleanup (`6640c12..e2c84ff`):** Dark studio design tokens (`app/globals.css`, `tailwind.config.ts`), board-scoped persistent themes (`Classic Green` `#BBF7D0`/`#15803D` default, `Ocean Blue`, `Walnut`, `Slate` via `chessify.boardTheme`), `aspect-square` ARIA chessboard with orientation-aware coordinates (`a1` always dark), preserved piece assets, compact single-clock player bars, tabbed panel, accessible promotion & game-result dialogs, removed unused `styles/globals.css` and `placeholder*` assets, and added `e2e/ui.spec.ts`.
+- **Follow-up polish (`97f235f..2f9385d`):**
+  - `97f235f`: Fixed `next-themes` SSR/client hydration mismatch (`style={{ colorScheme: "dark" }}` + `suppressHydrationWarning` on `<html>` in `app/layout.tsx`).
+  - `9182b91`, `4cc7176`: Restored original navy chessboard-tiled homepage/lobby/waiting room (`.navy-chess-backdrop`), refined typography, buttons and Stockfish attribution; fixed `360px` time-control trigger (`5+0` / `10+0` / `∞`).
+  - `84e7739`: Synthesized Web Audio sound effects (`lib/sound.ts`, `components/sound-effects.tsx`) for move, capture, castle, check and game over with persistent mute toggle (`chessify.soundMuted`), user-gesture unlock and strict deduplication (no historical sounds on join/reconnect/undo/reset).
+  - `10291cd`, `4cc7176`: Bounded AI move pacing (`lib/engine/pacing.ts`, `hooks/use-ai-match.ts`) of 600–2200 ms subtracting elapsed engine time, scaled down below 45s and skipped at ≤15s remaining, cancelling cleanly on undo/reset/resign/timeout/unmount.
+  - `138d8dc`: Deterministic rule-based commentary (`lib/bot-messages.ts`, `components/bot-chat.tsx`) covering phases, captures, en passant, castling, check, promotion, material swings and results.
+  - `2f9385d`: **Ami** AI opponent personality (`components/player-avatars.tsx`, `material-display.tsx`, `right-panel.tsx`, `bot-chat.tsx`, `chess-game.tsx`, `bot-messages.ts`): colorful chess-themed Ami avatar, `You` avatar, **Chat with Ami** tab/copy, preserved color/clock/turn indicators and Stockfish attribution in footers, plus interactive **Reveal strength** disclosure.
 
-## Phase 4 completed work
+## Engine configuration & strength evidence
 
-- **Design tokens & board themes** (`6640c12`): Consolidated dark studio palette tokens in `Frontend/app/globals.css` and `Frontend/tailwind.config.ts` (removed partial color overrides that shadowed Tailwind defaults). Set `dark` class on `<html>` with updated metadata/viewport in `Frontend/app/layout.tsx`. Added `Frontend/components/board-theme.tsx` managing board-scoped CSS variables under `data-board-theme` and `localStorage` key `chessify.boardTheme` completely outside game state. Preserved Classic Green (`#BBF7D0` / `#15803D`) as default and added Ocean Blue (`#DCEAF5` / `#3977A5`), Walnut (`#F0D9B5` / `#B58863`) and Slate (`#D7DEE8` / `#64748B`), with safe fallback to Classic Green for invalid or unavailable storage.
-- **Chessboard, squares & pieces** (`6640c12`): Switched `chessboard.tsx` to an `aspect-square` 8×8 grid with ARIA `grid`/`row`/`gridcell` roles, inside-corner coordinates that follow board orientation, and `a1` always dark in both orientations. Preserved all 12 `/pieces/*.png` assets and algebraic `data-position` attributes. Added distinct quiet-move dots, capture/en passant rings, selected overlay, warm last-move wash and static radial check highlight. Removed per-square scaling, repeating pulses, piece bounce, drag rotation and dead placeholder fallbacks.
-- **Gameplay layout & panels** (`078602f`, `0675185`): Rebuilt `chess-game.tsx`, `navbar.tsx`, `material-display.tsx` (top/bottom player bars), `right-panel.tsx`, `move-history.tsx`, `bot-chat.tsx`, `game-controls.tsx` and `footer.tsx`. Placed one clock, side identity, role tag, check/disconnect state and computed material advantage per player bar above and below the board with no duplicate clocks. Mounted the compact `BoardThemeSelector` in the navbar. Added `aria-current="step"` / `data-current-move="true"` on the active ply in move history. Kept Undo and Flip Board out of PvP controls while preserving `New Game` (`/?lobby=1`) and `Resign Game`. Wrapped gameplay and homepage in `<MotionConfig reducedMotion="user">` with CSS reduced-motion rules. Polished navbar wrapping, 360px `"Chessify"` header fit and desktop above-the-fold board/clock sizing.
-- **Homepage, lobby & waiting room** (`6914e68`): Restyled `Frontend/app/page.tsx`, `Frontend/app/game/[gameId]/page.tsx` and `Frontend/components/room-status.tsx` with the dark studio grid backdrop, preserving the two primary actions, six-character code input with form/Enter submission, copy-link success/failure feedback, connecting/reconnecting/waiting/failed states, retry and lobby links without exposing private session data.
-- **Dialogs & accessibility** (`86e274f`): Refined `promotion-dialog.tsx` (all four choices visible, initial focus, Tab trap, `Escape` cancel, focus restoration) and `game-status-popup.tsx` (non-blocking bottom-center card, semantic outcome accents, `Escape` dismiss, accessible dismiss label, primary/Home actions). Restyled confirm `AlertDialog`s in `game-controls.tsx`.
-- **Cleanup & regression tests** (`55fdedf`, `0675185`): Deleted confirmed-unused `Frontend/styles/globals.css` and `Frontend/public/placeholder*` assets. Updated `Frontend/e2e/ai.spec.ts` to assert on `[data-current-move="true"]` instead of the removed `.font-mono.bg-cyan-900` class. Added `Frontend/e2e/ui.spec.ts` covering theme defaults/swatches, orientation invariant, persistence, invalid storage fallback, theme switching during AI thinking and live PvP, no horizontal overflow, clock/board visibility and above-the-fold layout checks.
+Verified directly from source (`Frontend/lib/engine/worker.ts`, `request.ts`, `Chess-AI/main.py`, `bot/stockfish_bot.py`):
 
-## Verification
+- **Primary (browser):** Stockfish.js **19.0.2 Lite Single** WASM worker. Sends `UCI_LimitStrength = true`, `UCI_Elo = 1320` (fallback `Skill Level = 1`), `go depth 7 movetime <budget>` where `budget = max(1, min(350, floor(remainingMs / 10)))` (3000 ms command timeout).
+- **Fallback (`POST /api/chess` → Flask `POST /get_bot_move`):** (1) PGN opening book (`fullmove_number <= 10`), (2) lazy native Stockfish **17.1** (`UCI_LimitStrength = True`, `UCI_Elo = 1320` clamped to engine min/max, `Limit(time=0.35, depth=7)`), (3) custom Python alpha-beta Minimax (`depth=2`, `time_limit=0.6`; public function default is 3).
+- **Empirical status:** **No empirical Elo benchmark or calibration tournament exists in this repository.** `1320` is the **configured UCI Elo limit** (the minimum supported by both Stockfish builds), not an independently measured rating. Real strength varies with hardware, depth/time caps and fallback layer.
 
-- **Phase 4 static & unit checks** (Node v22.21.1 via IDE runtime; `npm` not on container `PATH` so binaries in `Frontend/node_modules/.bin` and `node` were invoked directly):
+## Test results
+
+- **Final run (Phase 4 + Ami, Node v22.21.1):**
   - `tsc --noEmit --incremental false`: passed (0 errors).
   - `eslint .`: passed (0 errors, 0 warnings).
-  - `node --experimental-strip-types --test tests/*.test.mjs`: 8/8 passed.
-  - `next build` (Next.js 16.5.3 Turbopack with `NEXT_PUBLIC_PVP_URL=http://127.0.0.1:3211` and empty `FLASK_URL`): passed.
-- **Phase 4 production Chromium Playwright suite** (`ai.spec.ts`, `pvp.spec.ts`, `ui.spec.ts` against local `next start` + `Chess-PvP/server.js`): **16 passed, 1 skipped** (live Flask fallback case skipped because `TEST_FLASK` was not set in this run).
-  - Verified viewports via Chromium emulation and visual screenshot inspection: `360×800`, `390×844`, `768×1024` (tablet) and `1280×800` (desktop). Screenshots confirmed zero horizontal overflow, full `"Chessify"` header at 360px, single-row board theme selector, full board and both clocks visible above the fold at 1280×800, and clean Classic Green / Walnut / landing / lobby / waiting room rendering.
-- **Earlier Phases 1–3 verification** (unchanged code): Clean npm installs, 10 PvP tests including temporary PostgreSQL 18.1, 8 Python tests including native Stockfish 17.1 and concurrent Flask requests, and the live Flask Chromium case passed during Phase 3.
+  - `node --experimental-strip-types --test tests/*.test.mjs`: **14/14 passed** (`game`, `engine`, `pacing`, `bot-messages`).
+  - `next build` (Next.js 16.5.3 Turbopack): passed.
+  - `next dev` console check: **0 errors** (hydration badge resolved).
+  - Playwright Chromium suite (`ai.spec.ts`, `pvp.spec.ts`, `ui.spec.ts`): **18 passed, 1 skipped** (`TEST_FLASK` unset). Verified `360×800`, `390×844`, `768×1024` and `1280×800` viewports, Ami identity, **Reveal strength** popover, **Chat with Ami**, mute persistence, pacing cancellation and board themes.
+- **Manual verification (user):** Both AI and local PvP gameplay confirmed working correctly.
+- **Earlier Phases 1–3 verification (unchanged backend/engine):** 8 Python tests (including native Stockfish 17.1 and concurrent Flask requests), 10 `Chess-PvP` tests (including temporary PostgreSQL 18.1) and the live `TEST_FLASK=1` Chromium case passed.
 
-## Boundaries, remaining issues and Astra review
+## Required deployment environment variables
 
-- **Unverified environments**: Physical mobile phones, Safari, Firefox, the standalone Python Pygame GUI and live production deployments remain unverified. Browser emulation does not substitute for physical device testing.
-- **Not re-run in Phase 4**: `TEST_FLASK=1` live Python fallback Chromium test, Python unit tests and `Chess-PvP` backend/PostgreSQL tests (no backend, engine, hook, provider or protocol files were modified).
+- **Frontend (Vercel, root `Frontend`):**
+  - `NEXT_PUBLIC_PVP_URL` — browser-visible URL of the deployed `Chess-PvP` Socket.IO service (**must be set before build**).
+  - `FLASK_URL` — server-only optional fallback URL. **Omit** while Flask remains suspended.
+  - Build command: `npm ci` (with dev dependencies so `prebuild` copies Stockfish WASM assets) + `npm run build`. Check for legacy `pnpm` overrides.
+- **Multiplayer (`Chess-PvP`, Render):**
+  - `PORT` (provided by host, default `3001`), optional `HOST`.
+  - Optional analytics: `PERSIST_GAMES=true` and `DATABASE_URL` (after applying `Chess-PvP/schema.sql`). Leave unset for in-memory mode.
+- **Optional Flask (`Chess-AI`):**
+  - Optional `STOCKFISH_PATH` if bundled Linux x86-64 binary is unsuitable.
 
-## Follow-up refinements (`97f235f`–`4cc7176`)
+## Remaining remote-deployment checks & limitations
 
-- **Hydration fix** (`97f235f`): Fixed the Next.js dev `"1 Issue"` badge caused by `next-themes` adding `style="color-scheme: dark"` on `<html>` during client hydration. Set matching `style={{ colorScheme: "dark" }}` and `suppressHydrationWarning` in `Frontend/app/layout.tsx`. Verified `next dev` loads with 0 console errors.
-- **Navy chessboard homepage** (`9182b91`, `4cc7176`): Restored the prominent navy-blue chessboard-tiled backdrop (`.navy-chess-backdrop`) and minimal centered landing composition (chess icon, title, tagline, crisp white `Play vs AI` and deep navy `Play vs Friend` buttons) with no top navbar or pill badges. Matched the lobby and waiting room to the same navy theme while retaining the Stockfish license/source link and keeping gameplay views intact.
-- **Web Audio sound effects** (`84e7739`): Added `Frontend/lib/sound.ts` (zero dependencies, synthesized brief sounds for `move`, `capture`, `castle`, `check` and `gameOver`) and `Frontend/components/sound-effects.tsx` with a navbar mute toggle persisted under `chessify.soundMuted`. Unlocks audio after user interaction, silently seeds on initial mount / bulk sync / reconnect / undo / reset, and deduplicates events across rerenders and socket acknowledgements.
-- **Bounded AI move pacing** (`10291cd`, `4cc7176`): Added `Frontend/lib/engine/pacing.ts` (600–2200 ms target delay by phase and move type; shortened below 45s and skipped at ≤15s remaining clock) integrated into `Frontend/hooks/use-ai-match.ts`. Starts calculation immediately, subtracts elapsed engine time, clears fallback indicator once a move enters the presentation pause, keeps `thinking` active until commit, and cancels cleanly on undo, reset, resignation, timeout and unmount. Engine strength and Flask fallback are unchanged.
-- **Contextual rule-based bot chat** (`138d8dc`): Added `Frontend/lib/bot-messages.ts` generating deterministic, varied commentary from confirmed move/board facts (opening/middlegame/endgame, captures, castling, check, promotion, material swings and terminal results) with no LLM API or backend changes. Updated `Frontend/components/bot-chat.tsx` to render up to 8 deduplicated messages synchronized with `botThinking`.
-- **Follow-up verification** (`4cc7176`): `tsc --noEmit --incremental false`, `eslint .`, **14/14** Node unit tests (`game`, `engine`, `pacing`, `bot-messages`), `next dev` console check (0 errors) and `next build` passed. Full Playwright Chromium suite passed (**18 passed, 1 skipped** `TEST_FLASK` unset), including mute persistence, AI pacing cancellation on Undo and contextual bot chat deduplication. Mobile `360px` header verified via screenshot after changing the narrow time-control trigger to `5+0` / `10+0` / `∞` (`ai-360-final.png`).
-- **For Astra's final review**:
-  - Run the combined release check on a host with `npm` (`npm ci` / `npm run test:e2e` with `TEST_FLASK=1` if desired) before any coordinated frontend + `Chess-PvP` deployment.
-  - Verify Vercel build overrides still use `npm` with `NEXT_PUBLIC_PVP_URL` configured.
-  - Minor existing advisories remain unchanged: React 18 deprecation notice under Next.js 16, ESLint 9 / transitive `glob` notices, `python-chess` asyncio notice on Python 3.14, and Node `MODULE_TYPELESS_PACKAGE_JSON` warning when stripping TS types in unit tests.
-  - Functional observation: `PromotionDialog` keeps the promotion color aligned with `game.turn()` and `handlePromotion` / `cancelPromotion` from `useGame()`; no architectural issues or blockers were encountered during UI modernization.
+- Push and deploy **Frontend** and **Chess-PvP** together (new Socket.IO protocol with `create-room` `{ token }` ack and versioned snapshots is incompatible with the old Render server).
+- Run `Chess-PvP` as a single WebSocket-capable process; in-memory rooms do not survive process restarts.
+- Verify on real mobile phones, Safari, Firefox and production HTTPS/WSS URLs (only Chromium emulation was automated).
+- Re-run `TEST_FLASK=1 npm run test:e2e`, Python tests and `Chess-PvP` tests only if backend/engine changes are made or Flask is re-enabled.
+- Known non-blocking advisories: React 18 deprecation warning in Next 16, ESLint 9 / transitive `glob` warnings, `python-chess` asyncio notice on Python 3.14, Node `MODULE_TYPELESS_PACKAGE_JSON` warning on stripped TS tests, and Next 16.5.3 `next dev` auto-generating `Frontend/AGENTS.md`.
+
+## Files for Astra's final review
+
+Use `git log --oneline ecba952..HEAD` and `git diff --name-status ecba952...HEAD`. Key files to spot-check:
+- `Frontend/hooks/use-ai-match.ts` & `Frontend/lib/engine/pacing.ts` — only Phase 4+ change inside a hook (bounded presentation delay, `setFallback(null)` on resolved move, abort/timer cleanup).
+- `Frontend/app/layout.tsx` — `colorScheme: "dark"` + `suppressHydrationWarning` hydration fix.
+- `Frontend/components/player-avatars.tsx`, `material-display.tsx`, `bot-chat.tsx`, `right-panel.tsx`, `chess-game.tsx` & `lib/bot-messages.ts` — Ami personality, **Reveal strength** wording, **Chat with Ami**.
+- `Frontend/lib/sound.ts` & `components/sound-effects.tsx` — Web Audio synthesis, unlock, mute persistence and event deduplication.
+- `Frontend/app/page.tsx`, `app/globals.css`, `components/room-status.tsx`, `components/navbar.tsx`, `components/board-theme.tsx` — navy homepage, themes and responsive headers.
+- `Frontend/e2e/ui.spec.ts`, `e2e/ai.spec.ts`, `tests/pacing.test.mjs`, `tests/bot-messages.test.mjs` — updated/added regression tests.
+- Docs: `README.md`, `Frontend/README.md`, `docs/chessify-modernization-plan.md`, `docs/chessify-handoff.md`.
