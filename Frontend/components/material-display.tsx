@@ -80,7 +80,7 @@ export default function MaterialDisplay({ side }: PlayerBarProps) {
     <div
       data-player-bar={side}
       className={cn(
-        "flex items-center justify-between gap-2.5 rounded-lg border px-3 py-2 transition-colors duration-200",
+        "relative flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2 transition-colors duration-200",
         isTurn
           ? isAiOpponent
             ? "border-teal-500/45 bg-surface-elevated"

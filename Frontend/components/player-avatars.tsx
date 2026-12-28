@@ -65,7 +65,7 @@ export function HumanAvatar({
 }
 
 export function AmiStrengthDisclosure() {
-  const { difficulty } = useGame()
+  const { difficulty, boardFlipped } = useGame()
   const [open, setOpen] = useState(false)
   const panelId = useId()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -89,7 +89,7 @@ export function AmiStrengthDisclosure() {
   }, [open])
 
   return (
-    <div ref={containerRef} className="relative inline-flex items-center">
+    <div ref={containerRef} className="inline-flex items-center">
       <button
         type="button"
         aria-expanded={open}
@@ -109,7 +109,10 @@ export function AmiStrengthDisclosure() {
           id={panelId}
           role="region"
           aria-label="Ami engine strength details"
-          className="absolute left-0 top-full z-30 mt-2 w-[min(308px,calc(100vw-2rem))] rounded-xl border border-line-strong bg-surface-panel/95 p-3.5 text-left shadow-[0_18px_45px_rgba(0,0,0,0.65)] backdrop-blur-md"
+          className={cn(
+            "absolute left-0 z-30 max-h-[65dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-xl border border-line-strong bg-surface-panel p-3.5 text-left shadow-[0_18px_45px_rgba(0,0,0,0.65)]",
+            boardFlipped ? "bottom-full mb-1.5" : "top-full mt-1.5",
+          )}
         >
           <div className="mb-2 flex items-start justify-between gap-2">
             <div>
@@ -122,7 +125,7 @@ export function AmiStrengthDisclosure() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close strength details"
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="-mr-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <X className="h-3.5 w-3.5" />
             </button>

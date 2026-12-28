@@ -146,7 +146,7 @@ export default function Review() {
           <Position key={index + String(retry)} index={index} report={report} retry={retry} />
         </section>
         <section className="min-w-0 space-y-3 rounded-2xl border border-line bg-surface-panel p-3 sm:p-5">
-          <div className="flex items-center justify-between gap-1">
+          <div className="flex items-center justify-between gap-1 [&_button]:h-11 [&_button]:px-2 sm:[&_button]:px-4">
             <Button variant="outline" disabled={!index} onClick={() => jump(index - 1)}>
               Prev
             </Button>
@@ -227,7 +227,7 @@ export default function Review() {
                   <button
                     key={i}
                     aria-current={i === index}
-                    className="flex min-h-11 flex-wrap items-center justify-between rounded-md bg-surface-elevated px-2 text-xs aria-current:ring-1 aria-current:ring-inset aria-current:ring-emerald-300"
+                    className="flex min-h-11 flex-wrap items-center justify-between rounded-md bg-surface-elevated px-2 text-xs aria-[current=true]:bg-emerald-500/15 aria-[current=true]:ring-1 aria-[current=true]:ring-inset aria-[current=true]:ring-emerald-300"
                     onClick={() => jump(i)}
                   >
                     <b>

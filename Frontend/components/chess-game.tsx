@@ -4,7 +4,7 @@ import { MotionConfig } from "framer-motion"
 import { DndProvider } from "react-dnd"
 import { HTML5Backend } from "react-dnd-html5-backend"
 import { TouchBackend } from "react-dnd-touch-backend"
-import { AlertTriangle, Loader2, WifiOff } from "lucide-react"
+import { AlertTriangle, ChartNoAxesColumn, GraduationCap, Loader2, WifiOff } from "lucide-react"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import RoomStatus from "@/components/room-status"
 import Navbar from "@/components/navbar"
@@ -36,7 +36,11 @@ function ChessGameContent({ onHome }: ChessGameProps) {
   const backend = isMobile ? TouchBackend : HTML5Backend
 
   const {
-    reviewing, setReviewing, history, result,
+    reviewing,
+    setReviewing,
+    history,
+    result,
+    inCheck,
     difficulty,
     chooseDifficulty,
     engineError,
@@ -163,56 +167,77 @@ function ChessGameContent({ onHome }: ChessGameProps) {
                 role="status"
                 aria-live="polite"
                 className={cn(
-                  "flex min-h-[26px] items-center justify-between rounded-lg border px-2.5 py-0.5 text-xs font-medium transition-colors",
+                  "flex min-h-11 items-center gap-2 rounded-xl border p-1 text-xs font-medium transition-colors",
                   engineError
                     ? "border-red-500/45 bg-red-950/45 text-red-200"
                     : usingFallback
                       ? "border-amber-500/35 bg-amber-950/30 text-amber-200"
                       : botThinking
                         ? "border-primary/30 bg-emerald-950/25 text-emerald-200"
-                        : "border-transparent bg-transparent text-muted-foreground",
+                        : "border-line bg-surface-panel text-muted-foreground",
                 )}
               >
                 {result && history.length > 0 ? (
-                  <button className="h-10 rounded-lg bg-emerald-950 px-3 text-emerald-200" onClick={() => setReviewing(true)}>Open review</button>
+                  <button
+                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-emerald-500/15 px-3 font-semibold text-emerald-300 hover:bg-emerald-500/25"
+                    onClick={() => setReviewing(true)}
+                  >
+                    <ChartNoAxesColumn className="h-4 w-4" />
+                    Open review
+                  </button>
                 ) : !engineError && (
-                  <select aria-label="Ami difficulty" value={difficulty} onChange={event => chooseDifficulty(event.target.value)}
-                    className="mr-2 h-9 rounded-lg border border-line bg-surface-panel px-2 font-semibold text-emerald-300">
-                    <option>Easy</option><option>Balanced</option><option>Challenge</option>
+                  <select
+                    aria-label="Ami difficulty"
+                    value={difficulty}
+                    onChange={event => chooseDifficulty(event.target.value)}
+                    className="h-10 cursor-pointer rounded-lg border border-line-strong bg-surface-elevated px-2 font-semibold text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <option>Easy</option>
+                    <option>Balanced</option>
+                    <option>Challenge</option>
                   </select>
                 )}
                 {!result && !engineError && !usingFallback && (
-                  <button aria-pressed={coach} onClick={() => setCoach(!coach)}
-                    className="mr-2 h-9 rounded-lg border border-line px-2 aria-pressed:border-emerald-500 aria-pressed:bg-emerald-950 aria-pressed:text-emerald-200">
+                  <button
+                    aria-pressed={coach}
+                    onClick={() => setCoach(!coach)}
+                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-line-strong bg-surface-elevated px-2.5 font-semibold text-foreground hover:bg-surface-hover aria-pressed:border-emerald-500/50 aria-pressed:bg-emerald-500/15 aria-pressed:text-emerald-300"
+                  >
+                    <GraduationCap className="h-4 w-4" />
                     Coach
                   </button>
                 )}
                 {engineError ? (
                   <>
-                    <span className="flex items-center gap-1.5">
+                    <span className="flex flex-1 items-center gap-1.5 pl-1">
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                       Ami is unavailable. Clock paused.
                     </span>
                     <button
                       type="button"
                       onClick={retryEngine}
-                      className="rounded border border-red-400/50 bg-red-900/50 px-2.5 py-0.5 text-xs font-semibold text-white transition-colors hover:bg-red-800/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="h-10 rounded-lg border border-red-400/50 bg-red-900/50 px-3 text-xs font-semibold text-white transition-colors hover:bg-red-800/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       Retry
                     </button>
                   </>
                 ) : usingFallback ? (
-                  <span className="flex items-center gap-1.5">
+                  <span className="ml-auto flex items-center gap-1.5 pr-1.5">
                     <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
                     Ami is switching to the backup engine…
                   </span>
                 ) : botThinking ? (
-                  <span className="flex items-center gap-1.5">
+                  <span className="ml-auto flex items-center gap-1.5 pr-1.5">
                     <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
                     Ami is thinking…
                   </span>
                 ) : (
-                  <span className="text-muted-foreground">{status}</span>
+                  <span className="ml-auto flex items-center gap-1.5 pr-1.5 text-right">
+                    {!result && (
+                      <span aria-hidden="true" className={cn("h-2 w-2 shrink-0 rounded-full", inCheck ? "bg-red-400" : "bg-emerald-400")} />
+                    )}
+                    {result || inCheck ? status : "Your turn"}
+                  </span>
                 )}
               </div>
             )}

@@ -13,22 +13,22 @@ export default function RightPanel() {
   return (
     <Card className="flex h-full min-h-[320px] flex-col border-line bg-surface-panel p-3 shadow-[0_14px_38px_rgba(0,0,0,0.35)] sm:p-4 lg:min-h-0">
       <Tabs defaultValue="moves" className="flex min-h-0 flex-1 flex-col">
-        <TabsList className="grid h-10 w-full shrink-0 grid-cols-[1fr_1.25fr_1fr] border border-line bg-background p-1">
+        <TabsList className="grid h-12 w-full shrink-0 grid-cols-[1fr_1.25fr_1fr] border border-line bg-background p-1">
           <TabsTrigger
             value="moves"
-            className="px-2 text-xs font-medium text-muted-foreground data-[state=active]:bg-surface-elevated data-[state=active]:text-foreground data-[state=active]:shadow-none sm:text-sm"
+            className="h-full rounded-md px-1 text-xs font-medium text-muted-foreground data-[state=active]:bg-emerald-500/15 data-[state=active]:text-emerald-300 data-[state=active]:shadow-none sm:text-sm"
           >
             Moves
           </TabsTrigger>
           <TabsTrigger
             value="chat"
-            className="px-2 text-xs font-medium text-muted-foreground data-[state=active]:bg-surface-elevated data-[state=active]:text-foreground data-[state=active]:shadow-none sm:text-sm"
+            className="h-full rounded-md px-1 text-xs font-medium text-muted-foreground data-[state=active]:bg-emerald-500/15 data-[state=active]:text-emerald-300 data-[state=active]:shadow-none sm:text-sm"
           >
             {gameType === "pvp" ? "Player Chat" : "Chat with Ami"}
           </TabsTrigger>
           <TabsTrigger
             value="controls"
-            className="px-2 text-xs font-medium text-muted-foreground data-[state=active]:bg-surface-elevated data-[state=active]:text-foreground data-[state=active]:shadow-none sm:text-sm"
+            className="h-full rounded-md px-1 text-xs font-medium text-muted-foreground data-[state=active]:bg-emerald-500/15 data-[state=active]:text-emerald-300 data-[state=active]:shadow-none sm:text-sm"
           >
             Controls
           </TabsTrigger>

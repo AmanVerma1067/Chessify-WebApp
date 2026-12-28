@@ -278,3 +278,17 @@ test("game result stays centred with every action reachable after rotation", asy
     await page.close()
   }
 })
+
+test("Ami's strength panel stays over the board on narrow phones", async ({ page }) => {
+  await page.setViewportSize({width: 360, height: 720})
+  await startAi(page)
+  for (const flipped of [false, true]) {
+    if (flipped) {
+      await page.getByRole("tab", {name: "Controls"}).click()
+      await page.getByRole("button", {name: "Flip Board"}).click()
+    }
+    await page.getByRole("button", {name: /Reveal strength/}).click()
+    await expect(page.getByRole("region", {name: "Ami engine strength details"})).toBeInViewport({ratio: 1})
+    await page.getByRole("button", {name: "Close strength details"}).click()
+  }
+})
