@@ -82,7 +82,7 @@ WITH opening_branches AS (
         game_id,
         STRING_AGG(san, ' ' ORDER BY ply_number) AS opening_sequence
     FROM moves
-    WHERE ply_number <= 3
+    WHERE ply_number <= 3 AND game_id IN (SELECT game_id FROM games WHERE result IN ('1-0','0-1','1/2-1/2'))
     GROUP BY game_id
     HAVING COUNT(ply_number) = 3
 )
@@ -102,9 +102,9 @@ LIMIT 10;
 -- ------------------------------------------------------------------------------------
 SELECT 
     COUNT(*) AS total_decisive_games,
-    ROUND(100.0 * COUNT(*) FILTER (WHERE result = '1-0') / COUNT(*), 2) AS white_win_pct,
-    ROUND(100.0 * COUNT(*) FILTER (WHERE result = '0-1') / COUNT(*), 2) AS black_win_pct,
-    ROUND(100.0 * COUNT(*) FILTER (WHERE result = '1/2-1/2') / COUNT(*), 2) AS draw_pct
+    ROUND(100.0 * COUNT(*) FILTER (WHERE result = '1-0') / NULLIF(COUNT(*), 0), 2) AS white_win_pct,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE result = '0-1') / NULLIF(COUNT(*), 0), 2) AS black_win_pct,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE result = '1/2-1/2') / NULLIF(COUNT(*), 0), 2) AS draw_pct
 FROM games
 WHERE result IN ('1-0', '0-1', '1/2-1/2');
 
@@ -125,7 +125,7 @@ WITH move_intervals AS (
             PARTITION BY game_id ORDER BY ply_number
         ) AS prev_clock_ms
     FROM moves
-    WHERE time_remaining_ms IS NOT NULL
+    WHERE time_remaining_ms IS NOT NULL AND game_id IN (SELECT game_id FROM games WHERE result IN ('1-0','0-1','1/2-1/2'))
 )
 SELECT 
     game_id,

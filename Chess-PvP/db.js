@@ -1,59 +1,61 @@
-const isPersistenceEnabled = process.env.PERSIST_GAMES === "true";
-let pool = null;
+// Gameplay is synchronous. Each game's writes form an independent ordered queue.
+// After a failed write leave the game incomplete rather than publishing a partial result.
+function createStore(pool, log = console.error) {
+  const queues = new Map()
+  function enqueue(id, operation, sql, params) {
+    if (!pool) return
+    const state = queues.get(id) ?? { tail: Promise.resolve(), failed: false, ending: false }
+    if (state.ending) return state.tail
+    state.ending = operation === "end"
+    state.tail = state.tail.then(async () => {
+      if (state.failed) return
+      try {
+        const response = await pool.query(sql, [id, ...params])
+        if (response.rowCount !== 1) throw Error("Unexpected write count")
+      } catch (error) {
+        state.failed = true
+        log("[DB] Incomplete game", { gameId: id, operation, code: error.code ?? "write_failed" })
+      }
+    })
+    if (state.ending) state.tail = state.tail.finally(() => queues.delete(id))
+    queues.set(id, state)
+    return state.tail
+  }
 
-if (isPersistenceEnabled && process.env.DATABASE_URL) {
-    try {
-        const { Pool } = require("pg");
-        pool = new Pool({
-            connectionString: process.env.DATABASE_URL,
-            ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : false
-        });
-        pool.on("error", (err) => console.error("[DB] Unexpected idle client error:", err.message));
-        console.log("[DB] Game event persistence enabled.");
-    } catch (err) {
-        console.warn("[DB] Failed to initialize PostgreSQL pool:", err.message);
-    }
-} else if (isPersistenceEnabled) {
-    console.warn("[DB] PERSIST_GAMES=true but DATABASE_URL is not set. Persistence inactive.");
+  return {
+    recordGameStart(id) {
+      return enqueue(id, "start", "INSERT INTO games (game_id,time_control,result) VALUES ($1,'rapid_10m','in_progress')", [])
+    },
+    recordMove(id, ply, san, fen, ms) {
+      return enqueue(id, "move", `INSERT INTO moves (game_id,ply_number,san,fen_after,time_remaining_ms)
+        VALUES ($1,$2,$3,$4,$5)`, [ply,san,fen,ms])
+    },
+    recordGameEnd(id, result, reason) {
+      return enqueue(id, "end", `UPDATE games SET result=$2,termination_reason=$3,updated_at=NOW()
+        WHERE game_id=$1 AND result='in_progress'`, [result,reason])
+    },
+  }
 }
 
-async function recordGameStart(gameId, timeControl = "rapid_10m") {
-    if (!pool) return;
-    try {
-        await pool.query(
-            `INSERT INTO games (game_id, time_control, result) VALUES ($1, $2, 'in_progress')
-             ON CONFLICT (game_id) DO NOTHING`,
-            [gameId, timeControl]
-        );
-    } catch (err) {
-        console.error("[DB] recordGameStart error:", err.message);
-    }
+function configuredStore() {
+  if (process.env.PERSIST_GAMES !== "true") return createStore(null)
+  if (!process.env.DATABASE_URL) {
+    console.warn("[DB] Missing DATABASE_URL. Persistence disabled.")
+    return createStore(null)
+  }
+  try {
+    const { Pool } = require("pg")
+    const pool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      connectionTimeoutMillis: 3000,
+      query_timeout: 5000,
+      ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: true } : false,
+    })
+    pool.on("error", error => console.error("[DB] Idle client error", error.code))
+    return createStore(pool)
+  } catch {
+    console.error("[DB] Invalid PostgreSQL configuration. Persistence disabled.")
+    return createStore(null)
+  }
 }
-
-async function recordMove(gameId, plyNumber, san, fenAfter, timeRemainingMs = null) {
-    if (!pool) return;
-    try {
-        await pool.query(
-            `INSERT INTO moves (game_id, ply_number, san, fen_after, time_remaining_ms)
-             VALUES ($1, $2, $3, $4, $5)
-             ON CONFLICT (game_id, ply_number) DO NOTHING`,
-            [gameId, plyNumber, san, fenAfter, timeRemainingMs]
-        );
-    } catch (err) {
-        console.error("[DB] recordMove error:", err.message);
-    }
-}
-
-async function recordGameEnd(gameId, result, terminationReason) {
-    if (!pool) return;
-    try {
-        await pool.query(
-            `UPDATE games SET result = $1, termination_reason = $2, updated_at = NOW() WHERE game_id = $3`,
-            [result, terminationReason, gameId]
-        );
-    } catch (err) {
-        console.error("[DB] recordGameEnd error:", err.message);
-    }
-}
-
-module.exports = { recordGameStart, recordMove, recordGameEnd };
+module.exports = { createStore, ...configuredStore() }
