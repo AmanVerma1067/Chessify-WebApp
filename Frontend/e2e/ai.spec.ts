@@ -2,88 +2,106 @@ import { test, expect, type Page } from "@playwright/test"
 
 async function start(page: Page) {
   await page.goto("/")
-  await page.getByRole("button", {name: "Play vs AI"}).click()
+  await page.getByRole("button", { name: "Play vs AI" }).click()
 }
 async function play(page: Page, from: string, to: string) {
-  await page.locator('[data-position="'+from+'"]').click()
-  await page.locator('[data-position="'+to+'"]').click()
+  await page.locator('[data-position="' + from + '"]').click()
+  await page.locator('[data-position="' + to + '"]').click()
 }
-test("production WASM loads, plays two legal moves and supports repeated undo", async ({page}) => {
+test("production WASM loads, plays two legal moves and supports repeated undo", async ({ page }) => {
   const requests: string[] = []
-  page.on("request", req => requests.push(req.url()))
-  const wasm = page.waitForResponse(r => r.url().endsWith(".wasm"))
+  page.on("request", (req) => requests.push(req.url()))
+  const wasm = page.waitForResponse((r) => r.url().endsWith(".wasm"))
   await start(page)
   expect((await wasm).headers()["content-type"]).toContain("application/wasm")
-  await play(page,"e2","e4")
-  await expect(page.getByText("e4",{exact:true})).toBeVisible()
+  await play(page, "e2", "e4")
+  await expect(page.getByText("e4", { exact: true })).toBeVisible()
   await expect(page.locator(".font-mono.bg-cyan-900")).not.toHaveText("e4")
-  await play(page,"g1","f3")
-  await expect(page.getByText("Nf3",{exact:true})).toBeVisible()
+  await play(page, "g1", "f3")
+  await expect(page.getByText("Nf3", { exact: true })).toBeVisible()
   await expect(page.locator(".font-mono.bg-cyan-900")).not.toHaveText("Nf3")
-  expect(requests.filter(url=>url.endsWith(".wasm"))).toHaveLength(1)
-  expect(requests.some(url=>url.includes("/api/chess"))).toBe(false)
-  await page.getByRole("tab",{name:"Controls"}).click()
-  const undo = page.getByRole("button",{name:"Undo Last Move"})
+  expect(requests.filter((url) => url.endsWith(".wasm"))).toHaveLength(1)
+  expect(requests.some((url) => url.includes("/api/chess"))).toBe(false)
+  await page.getByRole("tab", { name: "Controls" }).click()
+  const undo = page.getByRole("button", { name: "Undo Last Move" })
   await undo.click()
   await undo.click()
   await expect(undo).toBeDisabled()
   await expect(page.locator('[data-position="e2"] img')).toBeVisible()
 })
-test("worker error and offline Flask show retry, without random moves", async ({page}) => {
-  await page.route("**/*.wasm", route=>route.abort())
-  await page.route("**/api/chess", route=>route.fulfill({status:503,json:{error:"offline"}}))
+test("worker error and offline Flask show retry, without random moves", async ({ page }) => {
+  await page.route("**/*.wasm", (route) => route.abort())
+  await page.route("**/api/chess", (route) => route.fulfill({ status: 503, json: { error: "offline" } }))
   await start(page)
-  await play(page,"e2","e4")
-  const retry = page.getByRole("button",{name:"Retry"})
-  await expect(retry).toBeVisible({timeout:16000})
+  await play(page, "e2", "e4")
+  const retry = page.getByRole("button", { name: "Retry" })
+  await expect(retry).toBeVisible({ timeout: 16000 })
   await page.unroute("**/*.wasm")
   await retry.click()
   await expect(page.locator(".font-mono.bg-cyan-900")).not.toHaveText("e4")
   await expect(retry).toBeHidden()
 })
 
-test("browser falls back through the real Next proxy to local Flask", async ({page}) => {
+test("browser falls back through the real Next proxy to local Flask", async ({ page }) => {
   test.skip(process.env.TEST_FLASK !== "1", "Requires the local Python environment")
-  await page.route("**/*lite-single.js", route => route.abort())
+  await page.route("**/*lite-single.js", (route) => route.abort())
   await start(page)
   const response = page.waitForResponse("**/api/chess")
-  await play(page,"a2","a3")
+  await play(page, "a2", "a3")
   const data = await (await response).json()
-  expect(["stockfish","minimax"]).toContain(data.source)
+  expect(["stockfish", "minimax"]).toContain(data.source)
   await expect(page.locator(".font-mono.bg-cyan-900")).not.toHaveText("a3")
 })
 
 for (const action of ["Undo Last Move", "New Game", "Resign Game"]) {
-  test(action + " cancels a pending fallback", async ({page}) => {
-    await page.route("**/*lite-single.js", route => route.abort())
+  test(action + " cancels a pending fallback", async ({ page }) => {
+    await page.route("**/*lite-single.js", (route) => route.abort())
     let release!: () => void
-    const pending = new Promise<void>(resolve => { release = resolve })
-    await page.route("**/api/chess", async route => {
+    const pending = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route("**/api/chess", async (route) => {
       await pending
-      await route.fulfill({json:{move:"e7e5"}})
+      await route.fulfill({ json: { move: "e7e5" } })
     })
     await start(page)
     const request = page.waitForRequest("**/api/chess")
-    await play(page,"e2","e4")
+    await play(page, "e2", "e4")
     await request
-    await page.getByRole("tab",{name:"Controls"}).click()
-    const cancelled = page.waitForEvent("requestfailed", req=>req.url().endsWith("/api/chess"))
-    await page.getByRole("button",{name:action,exact:true}).click()
-    if(action !== "Undo Last Move") {
-      await page.getByRole("alertdialog").getByRole("button",{name:action==="New Game"?"New Game":"Resign",exact:true}).click()
+    await page.getByRole("tab", { name: "Controls" }).click()
+    const cancelled = page.waitForEvent("requestfailed", (req) => req.url().endsWith("/api/chess"))
+    await page.getByRole("button", { name: action, exact: true }).click()
+    if (action !== "Undo Last Move") {
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: action === "New Game" ? "New Game" : "Resign", exact: true })
+        .click()
     }
     await cancelled
     release()
     await expect(page.locator('[data-position="e7"] img')).toBeVisible()
-    if(action==="Resign Game") await expect(page.getByText("Black wins by resignation").first()).toBeVisible()
+    if (action === "Resign Game")
+      await expect(page.getByText("Black wins by resignation").first()).toBeVisible()
     else await expect(page.locator('[data-position="e2"] img')).toBeVisible()
   })
 }
 
-test("proxy rejects invalid input and checks position against history",async({request})=>{
+test("proxy rejects invalid input and checks position against history", async ({ request }) => {
   expect((await request.get("/api/chess")).status()).toBe(405)
-  for(const data of [{fen:"bad"},{fen:"7k/8/6K1/8/8/8/8/8 b - - 0 1",moves:["e2e4"]}]){
-    expect((await request.post("/api/chess",{data})).status()).toBe(400)
+  for (const data of [{ fen: "bad" }, { fen: "7k/8/6K1/8/8/8/8/8 b - - 0 1", moves: ["e2e4"] }]) {
+    expect((await request.post("/api/chess", { data })).status()).toBe(400)
   }
-  expect((await request.post("/api/chess",{data:{fen:"7k/8/6K1/8/8/8/8/8 b - - 0 1"}})).status()).toBe(422)
+  expect((await request.post("/api/chess", { data: { fen: "7k/8/6K1/8/8/8/8/8 b - - 0 1" } })).status()).toBe(
+    422,
+  )
+})
+
+test("drag to move and retry an illegal fallback without applying it", async ({ page }) => {
+  await page.route("**/*lite-single.js", (route) => route.abort())
+  await page.route("**/api/chess", (route) => route.fulfill({ json: { move: "e7e4" } }))
+  await start(page)
+  await page.locator('[data-position="e2"] img').dragTo(page.locator('[data-position="e4"]'))
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible()
+  await expect(page.locator('[data-position="e4"] img')).toHaveAttribute("src", "/pieces/wp.png")
+  await expect(page.locator('[data-position="e7"] img')).toHaveAttribute("src", "/pieces/bp.png")
 })
