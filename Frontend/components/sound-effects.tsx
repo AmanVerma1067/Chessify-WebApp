@@ -30,7 +30,8 @@ export function SoundToggleButton() {
 }
 
 export function GameSoundEffects() {
-  const { gameType, roomId, connection, history, lastMove, inCheck, result } = useGame()
+  const { gameType, roomId, connection, history, lastMove, inCheck, result, assignedColor } =
+    useGame()
   const prevRef = useRef<{
     seeded: boolean
     scope: string
@@ -90,8 +91,14 @@ export function GameSoundEffects() {
 
     prevRef.current = { seeded: true, scope, ply, lan, resultKey }
 
-    if (isNewResult) {
-      playChessSound("gameOver")
+    if (isNewResult && result) {
+      if (!result.winner) {
+        playChessSound("draw")
+      } else if (assignedColor === "spectator" || result.winner === assignedColor) {
+        playChessSound("victory")
+      } else {
+        playChessSound("defeat")
+      }
     } else if (isNewMove && lastMove) {
       if (inCheck) {
         playChessSound("check")
@@ -103,7 +110,7 @@ export function GameSoundEffects() {
         playChessSound("move")
       }
     }
-  }, [gameType, roomId, connection, history.length, lastMove, inCheck, result])
+  }, [gameType, roomId, connection, history.length, lastMove, inCheck, result, assignedColor])
 
   return null
 }

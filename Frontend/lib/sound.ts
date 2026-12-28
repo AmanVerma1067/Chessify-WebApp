@@ -2,7 +2,15 @@
 
 import { useSyncExternalStore } from "react"
 
-export type ChessSound = "move" | "capture" | "castle" | "check" | "gameOver"
+export type ChessSound =
+  | "move"
+  | "capture"
+  | "castle"
+  | "check"
+  | "gameOver"
+  | "victory"
+  | "defeat"
+  | "draw"
 
 export const SOUND_MUTE_STORAGE_KEY = "chessify.soundMuted"
 
@@ -297,12 +305,50 @@ export function playChessSound(sound: ChessSound) {
       playChimeNote(ctx, { freq: 880, gain: 0.22, delay: 0.07, duration: 0.24 })
       break
 
+    case "victory":
     case "gameOver":
-      // Warm ascending major arpeggio (C5 -> E5 -> G5 -> C6) with gentle ring.
-      playChimeNote(ctx, { freq: 523.25, gain: 0.22, duration: 0.28 })
-      playChimeNote(ctx, { freq: 659.25, gain: 0.21, delay: 0.09, duration: 0.3 })
-      playChimeNote(ctx, { freq: 783.99, gain: 0.21, delay: 0.18, duration: 0.34 })
-      playChimeNote(ctx, { freq: 1046.5, gain: 0.2, delay: 0.28, duration: 0.48 })
+      // Tactile final placement + rich warm major resolution chord (D major).
+      playWoodClick(ctx, { freq: 1500, q: 2.0, gain: 0.24, duration: 0.025 })
+      playTone(ctx, {
+        type: "triangle",
+        freqStart: 293.66, // D4 warm bass foundation
+        gain: 0.18,
+        delay: 0.03,
+        duration: 0.85,
+        filterFreq: 900,
+      })
+      playChimeNote(ctx, { freq: 587.33, gain: 0.24, delay: 0.03, duration: 0.42 }) // D5
+      playChimeNote(ctx, { freq: 739.99, gain: 0.22, delay: 0.12, duration: 0.46 }) // F#5
+      playChimeNote(ctx, { freq: 880.0, gain: 0.24, delay: 0.21, duration: 0.56 }) // A5
+      playChimeNote(ctx, { freq: 1174.66, gain: 0.26, delay: 0.31, duration: 0.78 }) // D6
+      break
+
+    case "draw":
+      // Calm, balanced neutral resolution (soft G4 -> C5 fifth).
+      playTone(ctx, {
+        type: "triangle",
+        freqStart: 261.63, // C4
+        gain: 0.15,
+        duration: 0.65,
+        filterFreq: 850,
+      })
+      playChimeNote(ctx, { freq: 392.0, gain: 0.2, duration: 0.34 }) // G4
+      playChimeNote(ctx, { freq: 523.25, gain: 0.2, delay: 0.11, duration: 0.46 }) // C5
+      break
+
+    case "defeat":
+      // Dignified, soft descending minor cadence (A4 -> F4 -> D4).
+      playTone(ctx, {
+        type: "triangle",
+        freqStart: 220.0, // A3 soft anchor
+        gain: 0.14,
+        delay: 0.18,
+        duration: 0.7,
+        filterFreq: 760,
+      })
+      playChimeNote(ctx, { freq: 440.0, gain: 0.2, duration: 0.26 }) // A4
+      playChimeNote(ctx, { freq: 349.23, gain: 0.19, delay: 0.13, duration: 0.3 }) // F4
+      playChimeNote(ctx, { freq: 293.66, gain: 0.21, delay: 0.27, duration: 0.58 }) // D4
       break
   }
 }
