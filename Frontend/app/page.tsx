@@ -103,11 +103,8 @@ function HomeContent() {
                     </Button>
                   </motion.div>
 
-                  <footer className="mt-2 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-slate-400">
-                    <span>Powered by Stockfish</span>
-                    <span aria-hidden="true">·</span>
-                    <span>Built by Aman Verma</span>
-                    <span aria-hidden="true">·</span>
+                  <footer className="mt-2 flex flex-col items-center gap-1.5 text-xs text-slate-400">
+                    <span>Powered by Stockfish · Built by Aman Verma</span>
                     <a
                       href="/stockfish-notice.txt"
                       className="rounded-sm underline-offset-4 transition-colors hover:text-slate-200 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"

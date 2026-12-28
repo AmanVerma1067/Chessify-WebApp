@@ -52,6 +52,7 @@ export function useAiMatch(enabled: boolean) {
         if (controller.signal.aborted) return
         const preview = play(match, input, "b", Date.now())
         if (preview === match) throw Error("Illegal response")
+        setFallback(null)
 
         const last = preview.history.at(-1)
         const now = Date.now()

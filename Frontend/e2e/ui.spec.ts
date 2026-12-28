@@ -187,3 +187,49 @@ for (const vp of VIEWPORTS) {
     }
   })
 }
+
+test("sound mute preference persists and AI pacing can be cancelled by Undo", async ({ page }) => {
+  await page.route("**/*lite-single.js", (route) => route.abort())
+  await page.route("**/api/chess", (route) =>
+    route.fulfill({ json: { move: "e7e5", source: "stockfish" } }),
+  )
+
+  await startAi(page)
+  const muteBtn = page.getByRole("button", { name: /sound effects/i })
+  await expect(muteBtn).toHaveAttribute("aria-pressed", "false")
+  await muteBtn.click()
+  await expect(muteBtn).toHaveAttribute("aria-pressed", "true")
+
+  await page.reload()
+  await page.getByRole("button", { name: "Play vs AI" }).click()
+  await expect(page.getByRole("button", { name: /sound effects/i })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  )
+
+  // Start a move — fallback responds immediately, pacing delay keeps AI thinking.
+  await page.locator('[data-position="e2"]').click()
+  await page.locator('[data-position="e4"]').click()
+  await expect(page.getByText("AI is thinking…").first()).toBeVisible()
+
+  // Cancel during the presentation delay with Undo.
+  await page.getByRole("tab", { name: "Controls" }).click()
+  await page.getByRole("button", { name: "Undo Last Move" }).click()
+  await page.waitForTimeout(1300)
+  await expect(page.locator('[data-position="e2"] img')).toHaveAttribute("src", "/pieces/wp.png")
+  await expect(page.locator('[data-position="e7"] img')).toHaveAttribute("src", "/pieces/bp.png")
+})
+
+test("contextual bot commentary updates after AI reply without duplicates", async ({ page }) => {
+  await page.route("**/*lite-single.js", (route) => route.abort())
+  await page.route("**/api/chess", (route) =>
+    route.fulfill({ json: { move: "e7e5", source: "stockfish" } }),
+  )
+
+  await startAi(page)
+  await page.getByRole("tab", { name: "Bot Chat" }).click()
+  await page.locator('[data-position="e2"]').click()
+  await page.locator('[data-position="e4"]').click()
+  await expect(page.getByText(/e5 —/)).toBeVisible({ timeout: 5000 })
+  await expect(page.getByText(/e5 —/)).toHaveCount(1)
+})

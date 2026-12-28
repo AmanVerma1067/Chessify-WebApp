@@ -11,7 +11,6 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from "@/components/ui/select"
 
 export default function Navbar({ onHome }: { onHome?: () => void }) {
@@ -56,9 +55,20 @@ export default function Navbar({ onHome }: { onHome?: () => void }) {
             >
               <SelectTrigger
                 aria-label="Time control"
-                className="h-9 w-[98px] border-line bg-surface-elevated px-2 text-xs font-medium text-foreground hover:bg-surface-hover focus:ring-ring sm:w-[132px] sm:px-2.5"
+                className="h-9 w-[72px] gap-1 whitespace-nowrap border-line bg-surface-elevated px-2 text-xs font-medium text-foreground hover:bg-surface-hover focus:ring-ring sm:w-[132px] sm:gap-2 sm:px-2.5"
               >
-                <SelectValue placeholder="Time control" />
+                <div className="whitespace-nowrap">
+                  <span className="sm:hidden">
+                    {gameMode === "blitz" ? "5+0" : gameMode === "rapid" ? "10+0" : "∞"}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {gameMode === "blitz"
+                      ? "Blitz 5+0"
+                      : gameMode === "rapid"
+                        ? "Rapid 10+0"
+                        : "Unlimited"}
+                  </span>
+                </div>
               </SelectTrigger>
               <SelectContent
                 align="end"
