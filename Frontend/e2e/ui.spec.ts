@@ -247,3 +247,34 @@ test("contextual bot commentary updates after AI reply without duplicates", asyn
   await expect(page.getByText(/e5 —/)).toBeVisible({ timeout: 5000 })
   await expect(page.getByText(/e5 —/)).toHaveCount(1)
 })
+
+test("game result stays centred with every action reachable after rotation", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: {width: 390, height: 780}, isMobile: true, hasTouch: true })
+  try {
+    const replies = ["e7e5", "d8h4"]
+    await page.route("**/*lite-single.js", route => route.abort())
+    await page.route("**/api/chess", route => route.fulfill({json: {move: replies.shift()}}))
+    await startAi(page)
+    for (const square of ["f2", "f3", "g2", "g4"]) {
+      if (square === "g2") await expect(page.locator('[data-position="e5"] img')).toBeVisible()
+      await page.locator('[data-position="' + square + '"]').tap()
+    }
+    const dialog = page.getByRole("dialog", { name: "Game Over" })
+    await expect(dialog).toContainText("Black wins by checkmate")
+    for (const [width, height] of [[390,780], [360,720], [320,568], [780,360], [1280,900]]) {
+      await page.setViewportSize({width, height})
+      await expect.poll(async () => {
+        const rect = await dialog.boundingBox()
+        return rect && Math.abs(rect.x * 2 + rect.width - width)
+      }).toBeLessThan(2)
+      for (const name of ["Dismiss game result", "Review Game", "Play Again", "Home"]) {
+        await expect(dialog.getByRole("button", {name})).toBeInViewport({ratio: 1})
+      }
+    }
+    await dialog.getByRole("button", {name: "Play Again"}).tap()
+    await expect(dialog).toBeHidden()
+    await expect(page.locator('[data-position="f2"] img')).toBeVisible()
+  } finally {
+    await page.close()
+  }
+})
