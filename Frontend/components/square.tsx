@@ -1,4 +1,3 @@
-// components/square.tsx (updated section)
 "use client"
 
 import type React from "react"
@@ -6,7 +5,6 @@ import type { Square as Coordinate } from "chess.js"
 import { useDrop } from "react-dnd"
 import { useGame } from "@/components/game-context"
 import { cn } from "@/lib/utils"
-import { motion } from "framer-motion"
 
 interface SquareProps {
   isWhite: boolean
@@ -16,6 +14,9 @@ interface SquareProps {
   isCheck?: boolean
   isSelected?: boolean
   isLegalMove?: boolean
+  isCapture?: boolean
+  rankLabel?: string
+  fileLabel?: string
 }
 
 export default function Square({
@@ -26,12 +27,16 @@ export default function Square({
   isCheck = false,
   isSelected = false,
   isLegalMove = false,
+  isCapture = false,
+  rankLabel,
+  fileLabel,
 }: SquareProps) {
   const { makeMove, selectPiece, selectedPiece, assignedColor, game, canMove } = useGame()
 
   const [{ isOver, canDrop }, drop] = useDrop({
     accept: "piece",
-    canDrop: (item: { position: Coordinate }) => canMove && game.moves({ square: item.position, verbose: true }).some(m => m.to === position),
+    canDrop: (item: { position: Coordinate }) =>
+      canMove && game.moves({ square: item.position, verbose: true }).some((m) => m.to === position),
     drop: (item: { position: Coordinate }) => {
       makeMove(item.position, position)
     },
@@ -41,77 +46,125 @@ export default function Square({
     }),
   })
 
-  // Handle click for click-to-move functionality
   const handleClick = () => {
     if (!canMove) return
     const piece = game.get(position)
 
-    // If a piece is already selected
     if (selectedPiece) {
-      // If clicking on a legal move square, make the move
       if (isLegalMove) {
         makeMove(selectedPiece, position)
-      }
-      // If clicking on the same piece, deselect it
-      else if (selectedPiece === position) {
+      } else if (selectedPiece === position) {
         selectPiece(null)
-      }
-      // If clicking on another piece of the same color, select that piece instead
-      else if (piece && piece.color === assignedColor) {
+      } else if (piece && piece.color === assignedColor) {
         selectPiece(position)
-      }
-      // If clicking elsewhere, deselect the current piece
-      else {
+      } else {
         selectPiece(null)
       }
-    }
-    // If no piece is selected and clicking on a piece of the player's color
-    else if (piece && piece.color === assignedColor) {
+    } else if (piece && piece.color === assignedColor) {
       selectPiece(position)
     }
   }
 
-  // Green and white chess board colors
-  const lightSquareColor = "bg-green-100 dark:bg-green-200"
-  const darkSquareColor = "bg-green-600 dark:bg-green-700"
+  const coordColor = isWhite ? "var(--board-coord-on-light)" : "var(--board-coord-on-dark)"
 
   return (
-    <motion.div
-      ref={node => { drop(node) }}
-      className={cn(
-        "relative w-full h-0 pb-[100%] flex items-center justify-center cursor-pointer transition-all duration-200",
-        isWhite ? lightSquareColor : darkSquareColor,
-        isLastMove && "ring-inset ring-4 ring-yellow-400 shadow-lg",
-        isCheck && "ring-inset ring-4 ring-red-500 shadow-lg animate-pulse",
-        isSelected && "ring-inset ring-4 ring-blue-500 shadow-xl scale-105",
-        isOver && canDrop && "bg-emerald-300/70 scale-105",
-        "hover:brightness-110 hover:scale-[1.02]",
-      )}
+    <div
+      ref={(node) => {
+        drop(node)
+      }}
+      role="gridcell"
+      aria-label={position}
       data-position={position}
+      data-square-color={isWhite ? "light" : "dark"}
       onClick={handleClick}
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.98 }}
+      className={cn(
+        "relative flex aspect-square w-full items-center justify-center transition-[filter] duration-150",
+        canMove ? "cursor-pointer" : "cursor-default",
+        isOver && canDrop && "brightness-110",
+      )}
+      style={{
+        backgroundColor: isWhite ? "var(--board-light)" : "var(--board-dark)",
+        touchAction: "none",
+      }}
     >
-      <div className="absolute inset-0 flex items-center justify-center">{children}</div>
-
-      {/* Legal move indicator - enhanced with animation */}
-      {isLegalMove && (
-        <motion.div
-          className="absolute inset-0 flex items-center justify-center pointer-events-none"
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ type: "spring", stiffness: 300, damping: 20 }}
-        >
-          <motion.div
-            className="w-5 h-5 rounded-full bg-blue-500/70 border-2 border-blue-600/90 shadow-lg"
-            animate={{ scale: [1, 1.1, 1] }}
-            transition={{ duration: 1.5, repeat: Number.POSITIVE_INFINITY }}
-          />
-        </motion.div>
+      {isLastMove && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{ backgroundColor: "var(--board-last-move)" }}
+        />
       )}
 
-      {/* Selected square shadow effect */}
-      {isSelected && <div className="absolute inset-0 bg-blue-500/20 rounded-sm shadow-inner pointer-events-none" />}
-    </motion.div>
+      {isSelected && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundColor: "var(--board-selected)",
+            boxShadow: "inset 0 0 0 2.5px var(--board-selected-ring)",
+          }}
+        />
+      )}
+
+      {isCheck && (
+        <span
+          aria-hidden="true"
+          className="board-check-indicator pointer-events-none absolute inset-0"
+        />
+      )}
+
+      {isOver && canDrop && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10"
+          style={{ boxShadow: "inset 0 0 0 3px var(--board-drop-ring)" }}
+        />
+      )}
+
+      {rankLabel && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-[3px] top-[2px] text-[9px] font-bold leading-none opacity-85 sm:left-1 sm:top-1 sm:text-[10px]"
+          style={{ color: coordColor }}
+        >
+          {rankLabel}
+        </span>
+      )}
+
+      {fileLabel && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-[2px] right-[3px] text-[9px] font-bold leading-none opacity-85 sm:bottom-1 sm:right-1 sm:text-[10px]"
+          style={{ color: coordColor }}
+        >
+          {fileLabel}
+        </span>
+      )}
+
+      <div className="relative z-[1] flex h-full w-full items-center justify-center">
+        {children}
+      </div>
+
+      {isLegalMove && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[2] flex items-center justify-center"
+        >
+          {isCapture ? (
+            <span
+              className="h-[88%] w-[88%] rounded-full"
+              style={{
+                border: "clamp(3px, 0.9vw, 6px) solid var(--board-legal-ring)",
+              }}
+            />
+          ) : (
+            <span
+              className="h-[30%] w-[30%] rounded-full"
+              style={{ backgroundColor: "var(--board-legal-dot)" }}
+            />
+          )}
+        </span>
+      )}
+    </div>
   )
 }

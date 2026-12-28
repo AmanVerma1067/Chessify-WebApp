@@ -2,12 +2,20 @@
 
 import { useDrag } from "react-dnd"
 import { useGame } from "@/components/game-context"
-import { motion } from "framer-motion"
-import type { Square } from "chess.js"
+import type { PieceSymbol, Color, Square } from "chess.js"
+
+const PIECE_NAMES: Record<PieceSymbol, string> = {
+  p: "pawn",
+  n: "knight",
+  b: "bishop",
+  r: "rook",
+  q: "queen",
+  k: "king",
+}
 
 interface ChessPieceProps {
-  type: string
-  color: string
+  type: PieceSymbol
+  color: Color
   position: Square
 }
 
@@ -17,51 +25,36 @@ export default function ChessPiece({ type, color, position }: ChessPieceProps) {
 
   const [{ isDragging }, drag] = useDrag({
     type: "piece",
-    item: () => { selectPiece(position); return { type, color, position } },
+    item: () => {
+      selectPiece(position)
+      return { type, color, position }
+    },
     canDrag: () => canDrag,
     collect: (monitor) => ({
       isDragging: !!monitor.isDragging(),
     }),
   })
 
-  const getPieceImage = () => `/pieces/${color}${type}.png`
+  const pieceSrc = `/pieces/${color}${type}.png`
+  const label = `${color === "w" ? "White" : "Black"} ${PIECE_NAMES[type]}`
 
   return (
-    <motion.div
-      ref={node => { drag(node) }}
-      className={`w-full h-full flex items-center justify-center ${
-        canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-default"
-      } ${isDragging ? "opacity-50" : "opacity-100"}`}
-      initial={{ scale: 0.8, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{
-        type: "spring",
-        stiffness: 300,
-        damping: 15,
-        opacity: { duration: 0.2 },
+    <div
+      ref={(node) => {
+        drag(node)
       }}
-      whileHover={
-        canDrag
-          ? {
-              scale: 1.1,
-              filter: "drop-shadow(0 4px 8px rgba(0,0,0,0.3))",
-              transition: { duration: 0.2 },
-            }
-          : {}
-      }
-      whileTap={canDrag ? { scale: 0.95 } : {}}
+      className={`flex h-full w-full items-center justify-center transition-opacity duration-150 ${
+        canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-default"
+      } ${isDragging ? "opacity-35" : "opacity-100"}`}
       style={{ touchAction: "none" }}
-      layout
     >
-      <motion.img
-        src={getPieceImage() || "/placeholder.svg"}
-        alt={`${color === "w" ? "White" : "Black"} ${type}`}
-        className="w-[85%] h-[85%] select-none filter drop-shadow-sm"
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={pieceSrc}
+        alt={label}
         draggable={false}
-        initial={{ rotate: 0 }}
-        animate={{ rotate: isDragging ? 5 : 0 }}
-        transition={{ duration: 0.2 }}
+        className="h-[84%] w-[84%] select-none object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.32)]"
       />
-    </motion.div>
+    </div>
   )
 }

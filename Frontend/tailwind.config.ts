@@ -54,21 +54,15 @@ const config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        slate: {
-          50: "#f8fafc",
-          900: "#0f172a",
+        surface: {
+          DEFAULT: "#0b0d10",
+          panel: "#12161b",
+          elevated: "#181d24",
+          hover: "#1f2630",
         },
-        emerald: {
-          600: "#059669",
-        },
-        gray: {
-          700: "#374151",
-          800: "#1f2937",
-          900: "#111827",
-        },
-        cyan: {
-          400: "#22d3ee",
-          900: "#164e63",
+        line: {
+          DEFAULT: "#232a34",
+          strong: "#2f3846",
         },
       },
       borderRadius: {
