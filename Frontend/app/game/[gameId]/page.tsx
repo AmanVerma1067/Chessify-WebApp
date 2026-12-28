@@ -9,9 +9,9 @@ export default function GamePage() {
   const gameId = (params?.gameId ?? "").toUpperCase()
   return (
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
-      <main className="min-h-screen bg-gray-900">
+      <div className="min-h-dvh bg-surface text-foreground">
         <ChessGame key={gameId} mode="pvp" gameId={gameId} />
-      </main>
+      </div>
     </ThemeProvider>
   )
 }

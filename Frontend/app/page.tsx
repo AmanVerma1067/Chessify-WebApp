@@ -2,36 +2,38 @@
 
 import { Suspense, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { MotionConfig, motion } from "framer-motion"
+import { AlertTriangle, ArrowLeft, Cpu, Loader2, Users } from "lucide-react"
 import { createRoom, validRoom } from "@/lib/pvpSocket"
 import ChessGame from "@/components/chess-game"
 import { ThemeProvider } from "@/components/theme-provider"
 import { ChessIcon } from "@/components/chess-icon"
 import { Button } from "@/components/ui/button"
-import { motion } from "framer-motion"
 
 type Screen = "landing" | "pvp-lobby" | "ai-game"
 
-// Subtle chess-board SVG pattern as a data URI
-const CHESS_PATTERN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect width='40' height='40' fill='%23ffffff08'/%3E%3Crect x='40' y='40' width='40' height='40' fill='%23ffffff08'/%3E%3C/svg%3E")`
-
 export default function Home() {
-  return <Suspense><HomeContent /></Suspense>
+  return (
+    <Suspense fallback={<div className="studio-backdrop min-h-dvh" />}>
+      <HomeContent />
+    </Suspense>
+  )
 }
 
 function HomeContent() {
   const params = useSearchParams()
   const [screen, setScreen] = useState<Screen>(params?.get("lobby") ? "pvp-lobby" : "landing")
   const [joinCode, setJoinCode] = useState("")
-  const router = useRouter()
-
   const [creating, setCreating] = useState(false)
   const [roomError, setRoomError] = useState("")
+  const router = useRouter()
+
   async function createGame() {
     if (creating) return
     setCreating(true)
     setRoomError("")
     try {
-      router.push("/game/" + await createRoom())
+      router.push("/game/" + (await createRoom()))
     } catch {
       setRoomError("Room creation failed. Check your connection and try again.")
       setCreating(false)
@@ -44,138 +46,189 @@ function HomeContent() {
 
   return (
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
-      <main
-        className="min-h-screen transition-colors duration-300 bg-slate-950 text-slate-100"
-        style={{
-          backgroundImage: `${CHESS_PATTERN}, radial-gradient(circle at 50% 0%, #1e293b 0%, #020617 100%)`,
-        }}
-      >
-        {screen === "ai-game" ? (
-          <ChessGame mode="ai" onHome={() => setScreen("landing")} />
-        ) : screen === "landing" ? (
-          /* ── LANDING ── */
-          <div className="flex flex-col items-center justify-center min-h-screen gap-10 px-4">
-            {/* Hero */}
-            <motion.div
-              initial={{ opacity: 0, y: -30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7 }}
-              className="flex flex-col items-center gap-4 text-center"
-            >
-              <div className="relative">
-                <div className="absolute inset-0 rounded-full bg-slate-500/10 blur-xl scale-150" />
-                <ChessIcon className="relative h-20 w-20 text-slate-200 drop-shadow-sm" />
-              </div>
-              <h1 className="text-6xl font-extrabold text-slate-50 tracking-tight drop-shadow-sm">
-                Chessify
-              </h1>
-              <p className="text-slate-400 text-lg max-w-xs leading-relaxed">
-                Play Chess. Master Strategy.<br />
-                <span className="text-gray-500 text-sm">Challenge the AI or battle a friend head-to-head.</span>
-              </p>
-            </motion.div>
-
-            {/* Buttons */}
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.2 }}
-              className="flex flex-col gap-4 w-72 mt-2"
-            >
-              <Button
-                onClick={() => setScreen("ai-game")}
-                className="h-14 text-lg bg-slate-100 hover:bg-white text-slate-900 font-semibold shadow-md shadow-white/5 transition-all duration-200"
-              >
-                Play vs AI
-              </Button>
-              <Button
-                onClick={() => setScreen("pvp-lobby")}
-                variant="outline"
-                className="h-14 text-lg bg-slate-900/50 hover:bg-slate-800 border-slate-700 text-slate-200 font-semibold transition-all duration-200"
-              >
-                Play vs Friend
-              </Button>
-            </motion.div>
-
-            {/* Footer hint */}
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 1, delay: 0.6 }}
-              className="text-gray-600 text-xs"
-            >
-              Powered by Stockfish · Built by Aman Verma
-            </motion.p>
-          </div>
-        ) : (
-          /* ── PVP LOBBY ── */
-          <div className="flex flex-col items-center justify-center min-h-screen gap-8 px-4">
-            <motion.div
-              initial={{ opacity: 0, y: -30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="flex flex-col items-center gap-2 text-center"
-            >
-              <div className="relative mb-1">
-                <div className="absolute inset-0 rounded-full bg-slate-500/10 blur-xl scale-150" />
-                <ChessIcon className="relative h-14 w-14 text-slate-300 drop-shadow-sm" />
-              </div>
-              <h2 className="text-4xl font-bold text-slate-50 tracking-tight">Play vs Friend</h2>
-              <p className="text-slate-400 text-sm">Create a room or join with a code</p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.4, delay: 0.15 }}
-              className="flex flex-col gap-6 w-80 rounded-2xl p-7 border border-slate-800 shadow-2xl"
-              style={{
-                background: "linear-gradient(135deg, rgba(30,41,59,0.8) 0%, rgba(2,6,23,0.95) 100%)",
-                backdropFilter: "blur(16px)",
-              }}
-            >
-              <Button
-                onClick={createGame} disabled={creating}
-                className="h-13 py-3 text-base bg-slate-100 hover:bg-white text-slate-900 font-medium shadow-sm transition-all duration-200"
-              >
-                {creating ? "Creating room…" : "Create New Room"}
-              </Button>
-
-              <div className="flex flex-col gap-3">
-                {roomError && <p role="alert">{roomError}</p>}
-              <div className="flex items-center gap-3">
-                  <div className="flex-1 h-px bg-slate-800" />
-                  <p className="text-slate-500 text-xs uppercase tracking-wider font-semibold">or join</p>
-                  <div className="flex-1 h-px bg-slate-800" />
+      <MotionConfig reducedMotion="user">
+        <div className="min-h-dvh bg-surface text-foreground">
+          {screen === "ai-game" ? (
+            <ChessGame mode="ai" onHome={() => setScreen("landing")} />
+          ) : (
+            <main className="studio-backdrop flex min-h-dvh flex-col justify-between px-4 py-8 sm:px-6">
+              <div className="mx-auto flex w-full max-w-5xl items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <ChessIcon className="h-6 w-6 text-primary" />
+                  <span className="text-base font-bold tracking-tight text-foreground">
+                    Chessify
+                  </span>
                 </div>
-                <input
-                  type="text"
-                  placeholder="XXXXXX"
-                  value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value.trim().toUpperCase())}
-                  onKeyDown={(e) => e.key === "Enter" && joinGame()}
-                  maxLength={6}
-                  className="w-full px-4 py-3 rounded-xl bg-slate-900/50 border border-slate-700 text-slate-100 placeholder-slate-600 text-center font-mono text-2xl tracking-[0.4em] focus:outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-500 transition-all"
-                />
-                <Button
-                  onClick={joinGame}
-                  disabled={creating || !validRoom(joinCode)}
-                  className="py-3 text-base bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium border border-slate-700 disabled:opacity-40 transition-all duration-200"
-                >
-                  Join Room
-                </Button>
+                <span className="rounded-full border border-line bg-surface-panel/80 px-3 py-1 text-xs font-medium text-muted-foreground">
+                  Rapid · Blitz · Live Rooms
+                </span>
               </div>
 
-              <button
-                disabled={creating} onClick={() => setScreen("landing")}
-                className="text-gray-500 hover:text-gray-300 text-sm transition-colors flex items-center justify-center gap-1"
-              >
-                ← Back to home
-              </button>
-            </motion.div>
-          </div>
-        )}
-      </main>
+              {screen === "landing" ? (
+                <div className="mx-auto flex w-full max-w-md flex-col items-center gap-9 py-10 text-center">
+                  <motion.div
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, ease: "easeOut" }}
+                    className="flex flex-col items-center gap-4"
+                  >
+                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-primary/25 bg-surface-panel shadow-[0_12px_36px_rgba(0,0,0,0.45)]">
+                      <ChessIcon className="h-9 w-9 text-primary" />
+                    </div>
+                    <h1 className="text-5xl font-extrabold tracking-tight text-foreground sm:text-6xl">
+                      Chessify
+                    </h1>
+                    <p className="max-w-xs text-base leading-relaxed text-muted-foreground">
+                      Play focused chess against Stockfish in your browser or challenge a friend in a private room.
+                    </p>
+                  </motion.div>
+
+                  <motion.div
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.35, delay: 0.08, ease: "easeOut" }}
+                    className="flex w-full max-w-xs flex-col gap-3"
+                  >
+                    <Button
+                      type="button"
+                      onClick={() => setScreen("ai-game")}
+                      className="h-12 w-full justify-center gap-2.5 rounded-xl bg-primary text-base font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+                    >
+                      <Cpu className="h-4 w-4" />
+                      Play vs AI
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setScreen("pvp-lobby")}
+                      className="h-12 w-full justify-center gap-2.5 rounded-xl border-line-strong bg-surface-panel text-base font-semibold text-foreground transition-colors hover:bg-surface-elevated hover:text-foreground"
+                    >
+                      <Users className="h-4 w-4 text-muted-foreground" />
+                      Play vs Friend
+                    </Button>
+                  </motion.div>
+                </div>
+              ) : (
+                <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-6 py-8">
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25, ease: "easeOut" }}
+                    className="flex flex-col items-center gap-2 text-center"
+                  >
+                    <h1 className="text-3xl font-bold tracking-tight text-foreground">
+                      Play vs Friend
+                    </h1>
+                    <p className="text-sm text-muted-foreground">
+                      Start a Rapid 10+0 room or enter a six-character invite code.
+                    </p>
+                  </motion.div>
+
+                  <motion.div
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25, delay: 0.05, ease: "easeOut" }}
+                    className="flex w-full flex-col gap-5 rounded-2xl border border-line-strong bg-surface-panel/95 p-5 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-md sm:p-6"
+                  >
+                    <Button
+                      type="button"
+                      onClick={createGame}
+                      disabled={creating}
+                      className="h-12 w-full rounded-xl bg-primary text-base font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                    >
+                      {creating ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Creating room…
+                        </>
+                      ) : (
+                        "Create New Room"
+                      )}
+                    </Button>
+
+                    {roomError && (
+                      <p
+                        role="alert"
+                        className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-950/40 px-3 py-2 text-xs font-medium text-red-200"
+                      >
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span>{roomError}</span>
+                      </p>
+                    )}
+
+                    <div className="flex items-center gap-3">
+                      <div className="h-px flex-1 bg-line" />
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        or join with code
+                      </span>
+                      <div className="h-px flex-1 bg-line" />
+                    </div>
+
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        joinGame()
+                      }}
+                      className="flex flex-col gap-3"
+                    >
+                      <label htmlFor="join-room-code" className="sr-only">
+                        Six-character room code
+                      </label>
+                      <input
+                        id="join-room-code"
+                        type="text"
+                        placeholder="XXXXXX"
+                        value={joinCode}
+                        onChange={(e) => setJoinCode(e.target.value.trim().toUpperCase())}
+                        maxLength={6}
+                        autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="characters"
+                        spellCheck={false}
+                        className="h-12 w-full rounded-xl border border-line-strong bg-background px-4 text-center font-mono text-2xl font-semibold tracking-[0.32em] text-foreground placeholder:text-muted-foreground/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      />
+                      <Button
+                        type="submit"
+                        variant="outline"
+                        disabled={creating || !validRoom(joinCode)}
+                        className="h-11 w-full rounded-xl border-line-strong bg-surface-elevated text-sm font-semibold text-foreground transition-colors hover:bg-surface-hover hover:text-foreground disabled:opacity-40"
+                      >
+                        Join Room
+                      </Button>
+                    </form>
+
+                    <button
+                      type="button"
+                      disabled={creating}
+                      onClick={() => {
+                        setRoomError("")
+                        setScreen("landing")
+                      }}
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      Back to home
+                    </button>
+                  </motion.div>
+                </div>
+              )}
+
+              <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-muted-foreground">
+                <span>Powered by Stockfish</span>
+                <span aria-hidden="true">·</span>
+                <span>Built by Aman Verma</span>
+                <span aria-hidden="true">·</span>
+                <a
+                  href="/stockfish-notice.txt"
+                  className="underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                >
+                  Stockfish license and source
+                </a>
+              </footer>
+            </main>
+          )}
+        </div>
+      </MotionConfig>
     </ThemeProvider>
   )
 }
