@@ -37,7 +37,7 @@ A full-featured web-based chess application built with **Next.js (React)** on th
 - Restored navy-blue chessboard-tiled homepage, friend lobby, and waiting room
 - Drag-and-drop and click-to-move piece interaction with tap/touch support on mobile
 - Default **Classic Green** (`#BBF7D0` / `#15803D`) chessboard plus persistent **Ocean Blue**, **Walnut**, and **Slate** themes (`chessify.boardTheme`) — switching themes never resets gameplay or room state
-- Subtle synthesized Web Audio sound effects (move, capture, castle, check, game over) with persistent mute toggle (`chessify.soundMuted`) and strict deduplication (no historical sounds on join/reconnect)
+- Synthesized Web Audio sound effects (warm wooden move/capture/castle sounds, check chime, and distinct victory, draw, and defeat endgame sounds) with persistent mute toggle (`chessify.soundMuted`) and strict deduplication (no historical sounds on join/reconnect)
 - Distinct quiet-move dots, capture/en passant rings, selected square overlay, last-move wash, and static check indicator
 - Accessible pawn promotion dialog (all 4 choices, focus trap, Escape cancel) and non-blocking game-result popup
 - Material advantage indicator and algebraic move history with active-ply highlight

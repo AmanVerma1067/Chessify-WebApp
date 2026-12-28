@@ -7,7 +7,7 @@ Chessify's web client is built with **Next.js 16 (App Router, Turbopack)**, feat
 - 🧠 **Play vs Ami:** Single-threaded Stockfish.js 19.0.2 Lite Single Web Worker (`UCI_LimitStrength=true`, `UCI_Elo=1700`, `depth 7`, max `350 ms`; configured limit, not an independently measured rating) with bounded presentation pacing (0.6–2.2s), **Reveal strength** disclosure, and optional Flask proxy fallback (`POST /api/chess`)
 - 💬 **Chat with Ami & PvP Chat:** Rule-based contextual commentary in AI mode and live player/spectator chat in PvP mode
 - 🎨 **Board Themes:** Classic Green (`#BBF7D0` / `#15803D`, default), Ocean Blue, Walnut, and Slate persisted via `chessify.boardTheme`
-- 🔊 **Sound Effects:** Lightweight synthesized Web Audio sounds with persistent mute toggle (`chessify.soundMuted`)
+- 🔊 **Sound Effects:** Synthesized Web Audio chess sounds (wooden move/capture/castle transients, check chime, and distinct victory, draw, and defeat endgame resolutions) with persistent mute toggle (`chessify.soundMuted`)
 - 🎮 **Interactive Chessboard:** Tap, click, and drag-and-drop with legal-move dots, capture/en passant rings, promotion modal, and check indicator
 - 📋 **Move History & Material:** Algebraic notation with active-ply highlight and live material advantage
 - ⏱️ **Timers & Controls:** Blitz (5+0), Rapid (10+0), and Unlimited; flip board (AI), full-stack undo (AI), resign, and new game
