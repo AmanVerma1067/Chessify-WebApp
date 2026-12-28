@@ -14,8 +14,8 @@ function useGameController(gameType: Mode, gameId?: string) {
   const pvp = gameType === "pvp"
   const ai = useAiMatch(!pvp)
   const room = useRoom(pvp ? gameId : undefined)
-  const { match, expireAt } = pvp ? room : ai
-  const clocks = useGameClock(match, expireAt)
+  const match = pvp ? room.match : ai.match
+  const clocks = useGameClock(match, pvp ? undefined : ai.expireAt)
   const { game, history, result } = match
   const [flipped, setFlipped] = useState(false)
   const [selection, setSelection] = useState<Selection | null>(null)
@@ -72,7 +72,8 @@ function useGameController(gameType: Mode, gameId?: string) {
   }
 }
 
-const GameContext = createContext<ReturnType<typeof useGameController> | null>(null)
+export type GameContextValue = ReturnType<typeof useGameController>
+const GameContext = createContext<GameContextValue | null>(null)
 export function useGame() {
   const context = useContext(GameContext)
   if (!context) throw Error("useGame must be used within a GameProvider")

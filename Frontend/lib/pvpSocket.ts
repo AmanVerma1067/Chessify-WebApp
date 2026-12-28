@@ -18,7 +18,7 @@ export const validRoom = (id: string) => /^[A-Z0-9]{6}$/.test(id)
 const endpoint = process.env.NEXT_PUBLIC_PVP_URL || (process.env.NODE_ENV === "development" ? "http://localhost:3001" : "")
 export function roomSocket() {
   if (!endpoint) throw Error("Multiplayer server is not configured")
-  return io(endpoint, { autoConnect: false, forceNew: true, timeout: 8000 })
+  return io(endpoint, { autoConnect: false, forceNew: true, timeout: 8000, reconnectionAttempts: 6 })
 }
 
 function newToken() {

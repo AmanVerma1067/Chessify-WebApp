@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { Socket } from "socket.io-client"
 import { newMatch, replay, type Match, type MoveInput } from "@/lib/chess/game"
 import { roomSocket, sessionToken, validRoom, type ActionResponse, type ChatMessage,
@@ -84,6 +84,8 @@ export function useRoom(roomId?: string) {
       setRoom(prev => prev.messages.some(m => m.id === message.id) ? prev :
         { ...prev, messages: [...prev.messages.slice(-99), message] })
     }
+    const unavailable = () => fail("Could not reconnect. Check your network and retry.")
+    socket.io.on("reconnect_failed", unavailable)
     const join = () => void sync(true)
     const visible = () => { if (document.visibilityState === "visible") active.sync() }
     socket.on("connect", join).on("disconnect", lost).on("connect_error", lost)
@@ -94,13 +96,14 @@ export function useRoom(roomId?: string) {
       closed = true
       session.current = null
       document.removeEventListener("visibilitychange", visible)
+      socket.io.off("reconnect_failed", unavailable)
       socket.off("connect", join).off("disconnect", lost).off("connect_error", lost)
         .off("game-state", apply).off("chat-received", onChat).off("room-closed", fail)
       socket.disconnect()
     }
   }, [roomId])
 
-  async function send(action: "move" | "resign" | "chat", data: MoveInput | {text:string} | object) {
+  async function send(action: "move" | "resign" | "chat", data: MoveInput | {text:string} | Record<string,never>) {
     const current = session.current
     if (!current?.socket.connected || connection !== "online" || !room.snapshot) return false
     const id = current.socket.id
@@ -140,7 +143,5 @@ export function useRoom(roomId?: string) {
     move: (input: MoveInput) => send("move", input),
     resign: () => send("resign", {}),
     sendChat: (text: string) => send("chat", { text }),
-    // Only the server adjudicates expiration and broadcasts the final state.
-    expireAt: useCallback(() => undefined, []),
   }
 }

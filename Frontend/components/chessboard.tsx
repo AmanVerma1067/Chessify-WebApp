@@ -15,7 +15,6 @@ export default function Chessboard() {
   const renderBoard = () => {
     const squares = []
 
-
     // Add file labels (a-h) at the top
     squares.push(<div key="top-spacer" className="col-start-1 row-start-1 w-6 h-6"></div>)
 
@@ -52,9 +51,8 @@ export default function Chessboard() {
       for (let col = 0; col < 8; col++) {
         const displayCol = boardFlipped ? 7 - col : col
         const isWhite = (displayRow + displayCol) % 2 === 0
-        const position = (String.fromCharCode(97 + (boardFlipped ? 7 - col : col)) + (boardFlipped ? row + 1 : 8 - row)) as Coordinate
-        const piece =
-          board[displayRow][displayCol]
+        const position = (String.fromCharCode(97 + displayCol) + rankLabel) as Coordinate
+        const piece = board[displayRow][displayCol]
 
         // Check if this square is part of the last move
         const isLastMove = !!lastMove && (position === lastMove.from || position === lastMove.to)
