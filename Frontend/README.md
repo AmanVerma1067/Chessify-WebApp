@@ -1,19 +1,57 @@
-# Chessify frontend
+# ♟️ Chessify Frontend
 
-Next.js 16 (Turbopack), React 18, TypeScript, Tailwind, shadcn/ui, `react-dnd`, `chess.js`, Web Audio API and Socket.IO client. Use Node 22 and `npm`. Run `npm ci`, copy needed values from [.env.example](.env.example) into `.env.local`, and run `npm run dev`.
+Chessify's web client is built with **Next.js 16 (App Router, Turbopack)**, featuring **Ami** (browser-powered Stockfish.js 19.0.2 Lite Single), real-time Socket.IO multiplayer, board themes, synthesized Web Audio sound effects, move history, chat, and responsive game controls.
 
-## Key features
+## 🚀 Features
 
-- **Homepage & lobby:** Restored navy chessboard-tiled landing page (`Play vs AI` / `Play vs Friend`), friend lobby with six-character room codes, and waiting/connecting/reconnecting/failed room status cards.
-- **AI opponent (Ami):** Dedicated single-threaded Stockfish.js 19.0.2 Lite Single Web Worker (`UCI_LimitStrength = true`, `UCI_Elo = 1320`, `depth 7`, `350 ms` max; configured limit, not an independently measured rating). Includes bounded presentation pacing (`lib/engine/pacing.ts`), deterministic rule-based commentary (`lib/bot-messages.ts`, **Chat with Ami**), avatars and an interactive **Reveal strength** disclosure (`components/player-avatars.tsx`).
-- **Board themes & sound:** Board-scoped CSS variables with persistent `chessify.boardTheme` preference (Classic Green default, Ocean Blue, Walnut, Slate) and synthesized Web Audio sound effects with persistent `chessify.soundMuted` mute toggle (`lib/sound.ts`, `components/sound-effects.tsx`). Switching themes or mute state never resets game or socket state.
-- **Engine assets:** `predev` and `prebuild` copy the hash-verified Stockfish.js 19 Lite Single worker, WASM and license to `public/engine/19.0.2/`. Keep both files together with JavaScript and `application/wasm` MIME types. No runtime CDN or COOP/COEP headers are required. See [license and source directions](public/stockfish-notice.txt).
+- 🧠 **Play vs Ami:** Single-threaded Stockfish.js 19.0.2 Lite Single Web Worker (`UCI_LimitStrength=true`, `UCI_Elo=1320`, `depth 7`, max `350 ms`; configured limit, not an independently measured rating) with bounded presentation pacing (0.6–2.2s), **Reveal strength** disclosure, and optional Flask proxy fallback (`POST /api/chess`)
+- 💬 **Chat with Ami & PvP Chat:** Rule-based contextual commentary in AI mode and live player/spectator chat in PvP mode
+- 🎨 **Board Themes:** Classic Green (`#BBF7D0` / `#15803D`, default), Ocean Blue, Walnut, and Slate persisted via `chessify.boardTheme`
+- 🔊 **Sound Effects:** Lightweight synthesized Web Audio sounds with persistent mute toggle (`chessify.soundMuted`)
+- 🎮 **Interactive Chessboard:** Tap, click, and drag-and-drop with legal-move dots, capture/en passant rings, promotion modal, and check indicator
+- 📋 **Move History & Material:** Algebraic notation with active-ply highlight and live material advantage
+- ⏱️ **Timers & Controls:** Blitz (5+0), Rapid (10+0), and Unlimited; flip board (AI), full-stack undo (AI), resign, and new game
+- 🌑 **Dark Mode UI:** Restored navy chessboard-tiled homepage, friend lobby, and dark studio gameplay interface
+- 📱 **Responsive:** Tested at 360px, 390px, tablet (768px), and desktop (1280px)
 
-## Environment
+## 🛠️ Tech Stack
 
-- `NEXT_PUBLIC_PVP_URL`: browser-visible Socket.IO server URL (defaults to `http://localhost:3001` only in `next dev`; required at production build time).
-- `FLASK_URL`: server-only optional fallback URL forwarding `POST /api/chess` to Flask `POST /get_bot_move`. Omit when Flask is suspended.
+- **Next.js 16.5.3 (App Router)** + **React 18** + **TypeScript**
+- **Tailwind CSS** + **shadcn/ui** + **Framer Motion**
+- **`chess.js` 1.4.0** for game state and move validation
+- **`react-dnd`** (HTML5 + Touch backends) for drag-and-drop
+- **`socket.io-client` 4.8.3** for real-time multiplayer
+- **Stockfish.js 19.0.2 Lite Single WASM** (`predev`/`prebuild` copies hash-verified assets to `public/engine/19.0.2/`)
 
-## Commands
+## 📁 Project Structure
 
-Run `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` and `npm run test:e2e` (see [root verification guide](../README.md#verification)). Note that `next dev` in Next.js 16.5.3 may auto-create `Frontend/AGENTS.md`.
+```plaintext
+app/          # App Router pages, root layout & global styles
+pages/api/    # Bounded proxy route to optional Flask fallback
+components/   # Board, themes, Ami avatars, chat, dialogs & controls
+hooks/        # AI match lifecycle, clocks, room session & media query
+lib/          # chess.js transitions, engine worker/pacing, sound & chat rules
+public/       # Piece PNGs, Stockfish WASM assets & GPLv3 notice
+scripts/      # Engine asset preparation script
+tests/        # Node unit tests
+e2e/          # Playwright Chromium tests
+```
+
+## ⚙️ Setup
+
+```bash
+cd Frontend
+npm ci
+# Optional .env.local (see .env.example):
+# NEXT_PUBLIC_PVP_URL=http://localhost:3001
+# FLASK_URL=http://127.0.0.1:5000
+npm run dev
+```
+
+- `NEXT_PUBLIC_PVP_URL` defaults to `http://localhost:3001` only in `next dev`; set it **before building** for production.
+- `FLASK_URL` is server-only and optional — omit when Flask is suspended.
+- Run checks with `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, and `npm run test:e2e`.
+
+## 📄 License
+
+MIT © [Aman Verma](https://github.com/AmanVerma1067). Stockfish.js is separately licensed under GPLv3 — see [public/stockfish-notice.txt](public/stockfish-notice.txt).

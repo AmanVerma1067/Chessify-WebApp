@@ -1,11 +1,101 @@
-# Chessify Python AI
+# ♟️ Chessify: Python Chess Bot, Flask Fallback & GUI
 
-From Chess-AI, create a Python virtual environment, activate it, run `python -m pip install -r requirements.txt` and start `python main.py`. The Flask fallback listens locally on port 5000. Configure the Next.js server with FLASK_URL=http://127.0.0.1:5000.
+A Python chess backend built with **Flask** and **python-chess**, featuring a PGN opening book, lazy native **Stockfish 17.1**, a bounded custom alpha-beta **Minimax** fallback, and an optional standalone **Pygame GUI**.
 
-POST /get_bot_move accepts a JSON object containing a six-field FEN and optionally moves, an ordered list of UCI strings from the initial position. Include moves to preserve repetition history. A successful response returns move, new_fen and source (book, stockfish or minimax). Invalid positions return 400, finished games 422 and unavailable engines 503 with a structured error code.
+---
 
-The PGN book is loaded relative to this project. Native Stockfish starts lazily. Set STOCKFISH_PATH to a compatible executable on your platform or use the bundled Linux x86-64 binary. The service requests limited strength with a short search budget. The custom Minimax fallback uses iterative deepening, alpha-beta bounds, check-aware quiescence and a bounded request-local table. Its public entry point retains a default depth of 3 while the service uses depth 2.
+## 🚀 Features
 
-Run `python -m unittest discover -s tests -v`. Set REQUIRE_NATIVE=1 to require a native result. Missing-binary recovery is tested separately.
+- 🌐 Optional Flask fallback API (`POST /get_bot_move`) for the Chessify web app
+- 📘 Opening moves from a local PGN opening book (`assets/openings.pgn`, first 10 full moves)
+- ⚙️ Lazy native **Stockfish 17.1** integration (`UCI_LimitStrength=True`, `UCI_Elo=1320`, `depth=7`, `0.35s` limit)
+- 🤖 Custom Minimax fallback with iterative deepening, alpha-beta pruning, check-aware quiescence search, and bounded cache (`depth=2` / `0.6s` in Flask; public default `depth=3`)
+- 🖥️ Standalone Pygame GUI (`chess_gui.py`) with legal-move highlighting, material balance, animations, and endgame detection
 
-For the optional standalone GUI install pygame separately and run `python chess_gui.py` from this directory. Native Stockfish licensing and source are in [stockfish](stockfish/README.md).
+---
+
+## 🖼️ GUI Screenshots
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center">
+        <img src="assets/screenshots/gameplay.png" width="300" alt="Gameplay Screenshot">
+        <br>
+        <em>Main Gameplay</em>
+      </td>
+      <td align="center">
+        <img src="assets/screenshots/move_highlight.png" width="300" alt="Move Highlight">
+        <br>
+        <em>Legal Move Highlighting</em>
+      </td>
+      <td align="center">
+        <img src="assets/screenshots/endgame.png" width="300" alt="Endgame Detection">
+        <br>
+        <em>Endgame Detection</em>
+      </td>
+    </tr>
+  </table>
+</div>
+
+---
+
+## 📁 Project Structure
+
+```bash
+Chess-AI/
+├── assets/
+│   ├── images/          # GUI piece images
+│   ├── screenshots/     # Pygame GUI screenshots
+│   └── openings.pgn     # Opening book in PGN format
+├── bot/
+│   ├── evaluation.py    # Position evaluation logic
+│   ├── minimax.py       # Alpha-beta Minimax search
+│   ├── opening_book.py  # PGN opening book reader
+│   └── stockfish_bot.py # Lazy native Stockfish 17.1 wrapper
+├── stockfish/           # Native Stockfish source, license & binary
+├── tests/               # Python unittest suite
+├── main.py              # Flask server (/get_bot_move)
+├── chess_gui.py         # Standalone Pygame GUI
+├── requirements.txt
+├── render.yaml
+└── README.md
+```
+
+---
+
+## 🔧 Installation & Running
+
+### Flask Fallback Server
+```bash
+cd Chess-AI
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python main.py
+```
+Listens on `http://127.0.0.1:5000`. Configure `FLASK_URL=http://127.0.0.1:5000` in `Frontend/.env.local`. Set `STOCKFISH_PATH` if the bundled Linux x86-64 binary is unsuitable.
+
+### Standalone Pygame GUI
+Install `pygame` separately and run:
+```bash
+python chess_gui.py
+```
+
+### Tests
+```bash
+python -m unittest discover -s tests -v
+```
+Set `REQUIRE_NATIVE=1` to require a native Stockfish result.
+
+---
+
+## 🔌 API Contract (`POST /get_bot_move`)
+
+Accepts `{ "fen": "<6-field FEN>", "moves": ["e2e4", ...] }` (`moves` optional, preserves repetition history). Returns `{ "move", "new_fen", "source" }` where `source` is `"book"`, `"stockfish"`, or `"minimax"`. Errors return `{ "error": { "code": "..." } }` with `400` (invalid position), `422` (game over), or `503` (engine unavailable).
+
+---
+
+## 📜 Licensing
+
+Native Stockfish licensing and source are in [stockfish/](stockfish/README.md) (GPLv3).
