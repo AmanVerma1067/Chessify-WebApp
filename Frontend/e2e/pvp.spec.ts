@@ -64,3 +64,25 @@ test("mobile Black, spectator, refresh, chat, underpromotion and resignation",as
     for (const page of pages) await page.close()
   }
 })
+
+test("temporary disconnect restores the seat and both clients see checkmate", async ({browser})=>{
+  const w=await browser.newPage({hasTouch:true})
+  const b=await browser.newPage({hasTouch:true})
+  try {
+    await b.goto(await create(w))
+    await expect(b.getByText("You: Black")).toBeVisible()
+    await b.evaluate(()=>window.dispatchEvent(new Event("offline")))
+    await expect(b.getByText("Reconnecting…")).toBeVisible()
+    await expect(b.getByText("Reconnecting…")).toBeHidden({timeout:12000})
+    await expect(b.getByText("You: Black")).toBeVisible()
+    for(const [i,uci] of ["f2f3","e7e5","g2g4","d8h4"].entries()){
+      const player = i%2 ? b : w
+      await expect(player.getByText("Your Turn",{exact:true})).toBeVisible()
+      await move(player,uci.slice(0,2),uci.slice(2))
+    }
+    for(const page of [w,b]) await expect(page.getByText("Black wins by checkmate").first()).toBeVisible()
+  } finally {
+    await w.close()
+    await b.close()
+  }
+})

@@ -79,3 +79,11 @@ for (const action of ["Undo Last Move", "New Game", "Resign Game"]) {
     else await expect(page.locator('[data-position="e2"] img')).toBeVisible()
   })
 }
+
+test("proxy rejects invalid input and checks position against history",async({request})=>{
+  expect((await request.get("/api/chess")).status()).toBe(405)
+  for(const data of [{fen:"bad"},{fen:"7k/8/6K1/8/8/8/8/8 b - - 0 1",moves:["e2e4"]}]){
+    expect((await request.post("/api/chess",{data})).status()).toBe(400)
+  }
+  expect((await request.post("/api/chess",{data:{fen:"7k/8/6K1/8/8/8/8/8 b - - 0 1"}})).status()).toBe(422)
+})
