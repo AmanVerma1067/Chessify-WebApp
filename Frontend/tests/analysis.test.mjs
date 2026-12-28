@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { Chess } from "chess.js"
-import { parseSearch, reviewMove, classify } from "../lib/engine/analysis.ts"
+import { evaluationLabel, parseSearch, reviewMove, classify } from "../lib/engine/analysis.ts"
 
 const signal = new AbortController().signal
 const lines = (move, score, depth = 9) => [
@@ -63,4 +63,11 @@ test("no classification for mismatched iterations and no work after abort", asyn
   }
   assert.equal((await reviewMove(engine, history, 0, signal)).quality, "Unclear")
   await assert.rejects(reviewMove(engine, history, 0, AbortSignal.abort()), { name: "AbortError" })
+})
+
+test("after-move labels count remaining moves by the mating side", () => {
+  const report = value => ({ played: { unit: "mate", value } })
+  assert.equal(evaluationLabel(report(3), true, false), "Black mates in 2")
+  assert.equal(evaluationLabel(report(-3), true, false), "White mates in 3")
+  assert.equal(evaluationLabel(report(1), false, true), "Checkmate")
 })

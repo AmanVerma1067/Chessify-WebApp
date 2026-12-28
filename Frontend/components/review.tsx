@@ -3,7 +3,7 @@
 import { memo, useEffect, useMemo, useState } from "react"
 import { Chess, type Square } from "chess.js"
 import { StockfishWorker } from "@/lib/engine/worker"
-import { reviewMove, score, type Report } from "@/lib/engine/analysis"
+import { evaluationLabel, reviewMove, score, type Report } from "@/lib/engine/analysis"
 import { GameContext, useGame } from "./game-context"
 import Chessboard from "./chessboard"
 import PromotionDialog from "./promotion-dialog"
@@ -112,15 +112,6 @@ const Position = memo(function Position({
     </GameContext.Provider>
   )
 })
-
-function evaluationLabel(report: Report | undefined, black: boolean, mate: boolean) {
-  if (mate) return "Checkmate"
-  const evaluation = report?.played
-  if (!evaluation) return "—"
-  const value = evaluation.value * (black ? -1 : 1)
-  if (evaluation.unit === "mate") return (value > 0 ? "White" : "Black") + " mates in " + Math.abs(value)
-  return (value > 0 ? "+" : "") + (value / 100).toFixed(2)
-}
 
 export default function Review() {
   const { history, setReviewing, status } = useGame()

@@ -90,3 +90,17 @@ export async function reviewMove(
     }
   return { best, played, quality: forced ? "Forced" : after.isCheckmate() ? "Best" : classify(best, played) }
 }
+
+export function evaluationLabel(report: Report | undefined, black: boolean, mate: boolean) {
+  if (mate) return "Checkmate"
+  const evaluation = report?.played
+  if (!evaluation) return "—"
+  const value = evaluation.value * (black ? -1 : 1)
+  if (evaluation.unit === "mate") {
+    // The root score counts the move just played if the mover is delivering mate.
+    const remaining = Math.abs(value) - (evaluation.value > 0 ? 1 : 0)
+    if (remaining <= 0) return "—"
+    return (value > 0 ? "White" : "Black") + " mates in " + remaining
+  }
+  return (value > 0 ? "+" : "") + (value / 100).toFixed(2)
+}

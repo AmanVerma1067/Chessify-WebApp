@@ -103,3 +103,11 @@ test("analysis is unrestricted and collects PVs separately", async t => {
   assert.equal((await pending).length, 2)
   engine.close()
 })
+test("unsupported strength controls cannot start a full-strength game", async t => {
+  const workers = installWorker(t)
+  const engine = new StockfishWorker()
+  workers[0].line("option name UCI_Elo type spin min 1500 max 3000\nuciok")
+  await assert.rejects(engine.search([], 350, new AbortController().signal, "Easy"), /Unsupported/)
+  assert.equal(workers[0].commands.some(command => command.startsWith("go ")), false)
+  assert.ok(workers[0].terminated)
+})
