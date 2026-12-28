@@ -3,16 +3,9 @@
 import { useState, useEffect, useRef } from "react"
 import { useGame } from "@/components/game-context"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { buildBotMessages } from "@/lib/bot-messages"
 import { Bot, Loader2, Send, Users } from "lucide-react"
 import { cn } from "@/lib/utils"
-
-const replies = [
-  "Interesting move.",
-  "Let’s see where this goes.",
-  "Thinking ahead…",
-  "Your turn! Make it count.",
-  "Let’s keep the game going.",
-]
 
 function getSenderLabel(color?: string) {
   if (color === "w") return "White"
@@ -24,7 +17,6 @@ export default function BotChat() {
   const {
     botThinking,
     history,
-    status,
     result,
     inCheck,
     gameType,
@@ -38,29 +30,19 @@ export default function BotChat() {
   const [pvpInput, setPvpInput] = useState("")
   const scrollAreaRef = useRef<HTMLDivElement>(null)
 
-  const messages =
-    gameType === "pvp"
-      ? pvpChatMessages.map((m) => ({ ...m, sender: "pvp" as const }))
-      : [
-          "Hello! I’m Chessify AI. Ready to play?",
-          ...history
-            .filter((move) => move.color === "b")
-            .map((move, index) => `${move.san} — ${replies[index % replies.length]}`),
-          ...(result
-            ? [status]
-            : inCheck
-              ? [`${game.turn() === "w" ? "White" : "Black"} is in check.`]
-              : []),
-        ]
-          .slice(-6)
-          .map((text, id) => ({ id, text, sender: "bot" as const, timestamp: 0, color: "" }))
+  const botMessages =
+    gameType === "ai"
+      ? buildBotMessages(history, result, game.turn(), inCheck)
+      : []
+
+  const messageCount = gameType === "pvp" ? pvpChatMessages.length : botMessages.length
 
   useEffect(() => {
     const viewport = scrollAreaRef.current?.querySelector(
       "[data-radix-scroll-area-viewport]",
     ) as HTMLDivElement | null
     if (viewport) viewport.scrollTop = viewport.scrollHeight
-  }, [messages.length, history.length, pvpChatMessages.length, botThinking])
+  }, [messageCount, botThinking])
 
   const handleSendChat = async () => {
     const trimmed = pvpInput.trim()
@@ -91,7 +73,7 @@ export default function BotChat() {
         className="h-[220px] min-h-0 flex-1 rounded-lg border border-line bg-background/70 p-3 lg:h-auto"
       >
         <div className="space-y-2.5">
-          {messages.length === 0 && gameType === "pvp" && (
+          {gameType === "pvp" && pvpChatMessages.length === 0 && (
             <div className="flex min-h-[140px] items-center justify-center text-center">
               <p className="text-xs text-muted-foreground">
                 No messages yet. Say hello to the room.
@@ -99,48 +81,58 @@ export default function BotChat() {
             </div>
           )}
 
-          {messages.map((message) => {
-            const isOwnPvp = message.sender === "pvp" && message.color === assignedColor
-            return (
-              <div
-                key={message.id}
-                className={cn(
-                  "max-w-[92%] rounded-lg border px-3 py-2 text-sm",
-                  message.sender === "bot"
-                    ? "border-line bg-surface-elevated text-foreground/90"
-                    : isOwnPvp
-                      ? "ml-auto border-primary/30 bg-emerald-950/35 text-foreground"
-                      : "border-line bg-surface-elevated text-foreground/90",
-                )}
-              >
-                {message.sender === "pvp" && (
-                  <div className="mb-1 flex items-center justify-between gap-3">
-                    <span
-                      className={cn(
-                        "text-[11px] font-semibold",
-                        message.color === "w"
-                          ? "text-foreground"
-                          : message.color === "b"
-                            ? "text-muted-foreground"
-                            : "text-emerald-400",
-                      )}
-                    >
-                      {getSenderLabel(message.color)}
-                    </span>
-                    {message.timestamp > 0 && (
-                      <span className="text-[10px] text-muted-foreground tabular-nums">
-                        {new Date(message.timestamp).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </span>
+          {gameType === "pvp"
+            ? pvpChatMessages.map((message) => {
+                const isOwnPvp = message.color === assignedColor
+                return (
+                  <div
+                    key={message.id}
+                    className={cn(
+                      "max-w-[92%] rounded-lg border px-3 py-2 text-sm",
+                      isOwnPvp
+                        ? "ml-auto border-primary/30 bg-emerald-950/35 text-foreground"
+                        : "border-line bg-surface-elevated text-foreground/90",
                     )}
+                  >
+                    <div className="mb-1 flex items-center justify-between gap-3">
+                      <span
+                        className={cn(
+                          "text-[11px] font-semibold",
+                          message.color === "w"
+                            ? "text-foreground"
+                            : message.color === "b"
+                              ? "text-muted-foreground"
+                              : "text-emerald-400",
+                        )}
+                      >
+                        {getSenderLabel(message.color)}
+                      </span>
+                      {message.timestamp > 0 && (
+                        <span className="text-[10px] text-muted-foreground tabular-nums">
+                          {new Date(message.timestamp).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      )}
+                    </div>
+                    <p className="break-words leading-relaxed">{message.text}</p>
                   </div>
-                )}
-                <p className="break-words leading-relaxed">{message.text}</p>
-              </div>
-            )
-          })}
+                )
+              })
+            : botMessages.map((message) => (
+                <div
+                  key={message.id}
+                  className="max-w-[94%] rounded-lg border border-line bg-surface-elevated px-3 py-2 text-sm text-foreground/90"
+                >
+                  {message.tag && (
+                    <span className="mb-1 inline-block rounded bg-surface-hover px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      {message.tag}
+                    </span>
+                  )}
+                  <p className="break-words leading-relaxed">{message.text}</p>
+                </div>
+              ))}
 
           {botThinking && gameType === "ai" && (
             <div className="flex items-center gap-2 rounded-lg border border-line bg-surface-elevated px-3 py-2 text-xs text-muted-foreground">
