@@ -29,3 +29,8 @@ yarn-error.log*
 
 # OS artifacts
 .DS_Store
+*.tsbuildinfo
+Frontend/test-results/
+Frontend/playwright-report/
+Frontend/public/engine/
+Frontend/next-env.d.ts

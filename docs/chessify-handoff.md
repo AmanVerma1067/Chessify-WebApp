@@ -5,3 +5,5 @@ Branch `modernization` from fa6456b. [Plan and audit](chessify-modernization-pla
 - Audit complete. Reproduced lost chess history and role theft on reconnect. Baseline build bypassed eight TS errors, lint failed, no tests existed.
 - Decisions confirmed by Aman — npm throughout, PvP 10+0 continues while disconnected, both seats reserved, abandonment after both players are absent for 90 seconds.
 - Next — restore checks, then gameplay, engine and multiplayer.
+- Foundation — pinned npm dependencies, aligned chess.js, Next 16.5.3 security update, restored type validation and ESLint. Typecheck and production build passed. Lint exposed eight existing React state/effect violations in the provider, chat and result popup. Resolve in phase 1. React 18 deprecation warning retained to avoid a major upgrade.
+- Strength preference — request UCI_LimitStrength with UCI_Elo 1320 when supported, use modest search budgets throughout. No exact rating claim.

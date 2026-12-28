@@ -8,12 +8,11 @@ import type { Square } from "chess.js"
 interface ChessPieceProps {
   type: string
   color: string
-  position: string
-  legalMoves: Square[]
+  position: Square
 }
 
-export default function ChessPiece({ type, color, position, legalMoves }: ChessPieceProps) {
-  const { assignedColor, gameType, gameState, selectPiece } = useGame()
+export default function ChessPiece({ type, color, position }: ChessPieceProps) {
+  const { assignedColor, gameType, gameState } = useGame()
 
   const canDrag =
     gameType === "ai"
@@ -33,7 +32,7 @@ export default function ChessPiece({ type, color, position, legalMoves }: ChessP
 
   return (
     <motion.div
-      ref={drag}
+      ref={node => { drag(node) }}
       className={`w-full h-full flex items-center justify-center ${
         canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-default"
       } ${isDragging ? "opacity-50" : "opacity-100"}`}

@@ -2,6 +2,7 @@
 "use client"
 
 import type React from "react"
+import type { Square as Coordinate } from "chess.js"
 import { useDrop } from "react-dnd"
 import { useGame } from "@/components/game-context"
 import { cn } from "@/lib/utils"
@@ -9,7 +10,7 @@ import { motion } from "framer-motion"
 
 interface SquareProps {
   isWhite: boolean
-  position: string
+  position: Coordinate
   children: React.ReactNode
   isLastMove?: boolean
   isCheck?: boolean
@@ -30,8 +31,8 @@ export default function Square({
 
   const [{ isOver, canDrop }, drop] = useDrop({
     accept: "piece",
-    drop: (item: { position: string }) => {
-      makeMove(item.position as any, position as any)
+    drop: (item: { position: Coordinate }) => {
+      makeMove(item.position, position)
     },
     collect: (monitor) => ({
       isOver: !!monitor.isOver(),
@@ -41,13 +42,13 @@ export default function Square({
 
   // Handle click for click-to-move functionality
   const handleClick = () => {
-    const piece = game.get(position as any)
+    const piece = game.get(position)
 
     // If a piece is already selected
     if (selectedPiece) {
       // If clicking on a legal move square, make the move
       if (isLegalMove) {
-        makeMove(selectedPiece as any, position as any)
+        makeMove(selectedPiece, position)
       }
       // If clicking on the same piece, deselect it
       else if (selectedPiece === position) {
@@ -55,7 +56,7 @@ export default function Square({
       }
       // If clicking on another piece of the same color, select that piece instead
       else if (piece && piece.color === playerColor) {
-        selectPiece(position as any)
+        selectPiece(position)
       }
       // If clicking elsewhere, deselect the current piece
       else {
@@ -64,7 +65,7 @@ export default function Square({
     }
     // If no piece is selected and clicking on a piece of the player's color
     else if (piece && piece.color === playerColor) {
-      selectPiece(position as any)
+      selectPiece(position)
     }
   }
 
@@ -74,7 +75,7 @@ export default function Square({
 
   return (
     <motion.div
-      ref={drop}
+      ref={node => { drop(node) }}
       className={cn(
         "relative w-full h-0 pb-[100%] flex items-center justify-center cursor-pointer transition-all duration-200",
         isWhite ? lightSquareColor : darkSquareColor,

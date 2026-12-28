@@ -11,7 +11,7 @@ import { Copy, Check } from "lucide-react"
 
 export default function GamePage() {
   const params = useParams()
-  const gameId = (params.gameId as string).toUpperCase()
+  const gameId = String(params?.gameId ?? "").toUpperCase()
   const [opponentJoined, setOpponentJoined] = useState(false)
   const [role, setRole] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)

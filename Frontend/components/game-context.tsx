@@ -204,7 +204,7 @@ export function GameProvider({ children, mode = "ai", gameId }: GameProviderProp
   const [isRunning, setIsRunning] = useState(true);
   const [timeoutColor, setTimeoutColor] = useState<TimeoutColor>(null);
   const [boardFlipped, setBoardFlipped] = useState(false);
-  const [lastBotMoveNumber, setLastBotMoveNumber] = useState(0);
+  ;
 
   // PvP state
   const [gameType] = useState<"ai" | "pvp">(mode);
@@ -507,7 +507,6 @@ export function GameProvider({ children, mode = "ai", gameId }: GameProviderProp
     setLastMove(null);
     setSelectedPiece(null);
     setBotMessage("New game started. Good luck!");
-    setLastBotMoveNumber(0);
     const newTime = getInitialTime(gameMode);
     setTimeWhite(newTime);
     setTimeBlack(newTime);
@@ -541,7 +540,6 @@ export function GameProvider({ children, mode = "ai", gameId }: GameProviderProp
     setLastMove(null);
     setSelectedPiece(null);
     setBotMessage(`New ${mode} game started. Good luck!`);
-    setLastBotMoveNumber(0);
     setIsRunning(true);
   };
 

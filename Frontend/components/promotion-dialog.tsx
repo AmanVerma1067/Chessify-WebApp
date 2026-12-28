@@ -1,10 +1,8 @@
 // components/promotion-dialog.tsx
 "use client"
 
-import { useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Card } from "@/components/ui/card"
-import type { Square } from "chess.js"
 
 interface PromotionDialogProps {
   isOpen: boolean

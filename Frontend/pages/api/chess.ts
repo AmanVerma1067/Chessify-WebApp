@@ -30,8 +30,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     } else {
       throw new Error(`Flask backend returned status code ${flaskRes.status}`);
     }
-  } catch (error: any) {
-    console.warn(`[Next.js API] Custom Flask AI backend check failed or timed out: ${error?.message || error}. Falling back to Stockfish public API.`);
+  } catch (error) {
+    console.warn(`[Next.js API] Custom Flask AI backend check failed or timed out: ${String(error)}. Falling back to Stockfish public API.`);
     
     try {
       const fallbackRes = await fetch("https://chess-api.com/v1", {
@@ -50,7 +50,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const errText = await fallbackRes.text();
         return res.status(fallbackRes.status).send(errText);
       }
-    } catch (fallbackError: any) {
+    } catch (fallbackError) {
       console.error("[Next.js API] Both custom Flask backend and fallback API failed:", fallbackError);
       return res.status(500).json({ error: "Failed to generate bot move from all sources." });
     }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import type { Square as Coordinate } from "chess.js"
 import { motion } from "framer-motion"
 import { useGame } from "@/components/game-context"
 import Square from "@/components/square"
@@ -9,43 +9,12 @@ import { Card } from "@/components/ui/card"
 
 export default function Chessboard() {
   const { fen, gameState, lastMove, legalMoves, selectedPiece, boardFlipped, game } = useGame()
-  const [board, setBoard] = useState<any[][]>([])
-
-  useEffect(() => {
-    // Parse FEN string to get board position
-    const fenParts = fen.split(" ")
-    const fenBoard = fenParts[0]
-    const rows = fenBoard.split("/")
-
-    const newBoard: any[][] = []
-
-    rows.forEach((row) => {
-      const boardRow: any[] = []
-      for (let i = 0; i < row.length; i++) {
-        const char = row[i]
-        if (isNaN(Number.parseInt(char))) {
-          // It's a piece
-          const color = char === char.toUpperCase() ? "w" : "b"
-          const type = char.toLowerCase()
-          boardRow.push({ type, color })
-        } else {
-          // It's a number, representing empty squares
-          const emptyCount = Number.parseInt(char)
-          for (let j = 0; j < emptyCount; j++) {
-            boardRow.push(null)
-          }
-        }
-      }
-      newBoard.push(boardRow)
-    })
-
-    setBoard(newBoard)
-  }, [fen])
+  const board = game.board()
 
   // Create the 8x8 board
   const renderBoard = () => {
     const squares = []
-    const currentTurn = game.turn()
+
 
     // Add file labels (a-h) at the top
     squares.push(<div key="top-spacer" className="col-start-1 row-start-1 w-6 h-6"></div>)
@@ -66,7 +35,7 @@ export default function Chessboard() {
 
     // Add rank labels (1-8) on the left and the board squares
     for (let row = 0; row < 8; row++) {
-      const displayRow = boardFlipped ? row : row
+      const displayRow = boardFlipped ? 7 - row : row
       const rankLabel = boardFlipped ? row + 1 : 8 - row
 
       // Rank label on the left
@@ -83,17 +52,17 @@ export default function Chessboard() {
       for (let col = 0; col < 8; col++) {
         const displayCol = boardFlipped ? 7 - col : col
         const isWhite = (displayRow + displayCol) % 2 === 0
-        const position = String.fromCharCode(97 + (boardFlipped ? 7 - col : col)) + (boardFlipped ? row + 1 : 8 - row)
+        const position = (String.fromCharCode(97 + (boardFlipped ? 7 - col : col)) + (boardFlipped ? row + 1 : 8 - row)) as Coordinate
         const piece =
-          board[boardFlipped ? 7 - row : row] && board[boardFlipped ? 7 - row : row][boardFlipped ? 7 - col : col]
+          board[displayRow][displayCol]
 
         // Check if this square is part of the last move
-        const isLastMove = lastMove && (position === lastMove.from || position === lastMove.to)
+        const isLastMove = !!lastMove && (position === lastMove.from || position === lastMove.to)
 
         // Check if this square is in check
         const isCheck =
           gameState === "check" &&
-          piece &&
+          !!piece &&
           piece.type === "k" &&
           ((piece.color === "w" && fen.includes(" w ")) || (piece.color === "b" && fen.includes(" b ")))
 
@@ -101,7 +70,7 @@ export default function Chessboard() {
         const isSelected = position === selectedPiece
 
         // Check if this square is a legal move for the selected piece
-        const isLegalMove = selectedPiece && legalMoves[selectedPiece]?.includes(position)
+        const isLegalMove = !!selectedPiece && legalMoves[selectedPiece]?.includes(position)
 
         squares.push(
           <Square
@@ -118,7 +87,6 @@ export default function Chessboard() {
                 type={piece.type}
                 color={piece.color}
                 position={position}
-                legalMoves={legalMoves[position] || []}
               />
             )}
           </Square>,
