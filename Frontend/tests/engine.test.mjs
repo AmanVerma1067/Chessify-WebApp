@@ -92,3 +92,14 @@ test("preset changes precede the next search", async t => {
   }
   worker.engine.close()
 })
+test("analysis is unrestricted and collects PVs separately", async t => {
+  const workers = installWorker(t)
+  const engine = new StockfishWorker(true)
+  const pending = engine.analyse([], new AbortController().signal, "a2a4")
+  await new Promise(resolve => setImmediate(resolve))
+  assert.ok(workers[0].commands.includes("setoption name UCI_LimitStrength value false"))
+  assert.match(workers[0].commands.at(-1), /searchmoves a2a4$/)
+  workers[0].line("info depth 9 score cp 3 pv a2a4\nbestmove a2a4")
+  assert.equal((await pending).length, 2)
+  engine.close()
+})
