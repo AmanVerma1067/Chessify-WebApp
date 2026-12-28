@@ -4,7 +4,8 @@ import { useState, useEffect, useRef } from "react"
 import { useGame } from "@/components/game-context"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { buildBotMessages } from "@/lib/bot-messages"
-import { Bot, Loader2, Send, Users } from "lucide-react"
+import { AmiAvatar } from "@/components/player-avatars"
+import { Loader2, Send, Users } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 function getSenderLabel(color?: string) {
@@ -61,10 +62,10 @@ export default function BotChat() {
         {gameType === "pvp" ? (
           <Users className="h-4 w-4 text-muted-foreground" />
         ) : (
-          <Bot className="h-4 w-4 text-muted-foreground" />
+          <AmiAvatar className="h-5 w-5 rounded-md" />
         )}
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          {gameType === "pvp" ? "Room Chat" : "AI Commentary"}
+          {gameType === "pvp" ? "Room Chat" : "Chat with Ami"}
         </h2>
       </div>
 
@@ -135,9 +136,9 @@ export default function BotChat() {
               ))}
 
           {botThinking && gameType === "ai" && (
-            <div className="flex items-center gap-2 rounded-lg border border-line bg-surface-elevated px-3 py-2 text-xs text-muted-foreground">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-              <span>AI is thinking…</span>
+            <div className="flex items-center gap-2 rounded-lg border border-teal-500/25 bg-teal-950/20 px-3 py-2 text-xs text-teal-200">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-teal-400" />
+              <span>Ami is thinking…</span>
             </div>
           )}
         </div>

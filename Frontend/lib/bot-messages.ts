@@ -124,7 +124,7 @@ export function buildBotMessages(
   const messages: BotMessage[] = [
     {
       id: "intro",
-      text: "Ready when you are. You have White.",
+      text: "Hey! I'm Ami. Ready whenever you are — you have White.",
     },
   ]
 

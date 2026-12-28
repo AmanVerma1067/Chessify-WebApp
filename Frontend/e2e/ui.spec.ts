@@ -207,10 +207,10 @@ test("sound mute preference persists and AI pacing can be cancelled by Undo", as
     "true",
   )
 
-  // Start a move — fallback responds immediately, pacing delay keeps AI thinking.
+  // Start a move — fallback responds immediately, pacing delay keeps Ami thinking.
   await page.locator('[data-position="e2"]').click()
   await page.locator('[data-position="e4"]').click()
-  await expect(page.getByText("AI is thinking…").first()).toBeVisible()
+  await expect(page.getByText("Ami is thinking…").first()).toBeVisible()
 
   // Cancel during the presentation delay with Undo.
   await page.getByRole("tab", { name: "Controls" }).click()
@@ -227,7 +227,21 @@ test("contextual bot commentary updates after AI reply without duplicates", asyn
   )
 
   await startAi(page)
-  await page.getByRole("tab", { name: "Bot Chat" }).click()
+  await expect(page.getByText("Ami", { exact: true })).toBeVisible()
+  await expect(page.getByText("You", { exact: true })).toBeVisible()
+
+  // Reveal strength toggle shows configured UCI limit with honest qualification.
+  const reveal = page.getByRole("button", { name: /Reveal strength/i })
+  await reveal.click()
+  const region = page.getByRole("region", { name: "Ami engine strength details" })
+  await expect(region).toBeVisible()
+  await expect(region).toContainText("UCI Elo 1320")
+  await expect(region).toContainText("depth 7")
+  await expect(region).toContainText("not an independently measured")
+  await page.keyboard.press("Escape")
+  await expect(region).toBeHidden()
+
+  await page.getByRole("tab", { name: "Chat with Ami" }).click()
   await page.locator('[data-position="e2"]').click()
   await page.locator('[data-position="e4"]').click()
   await expect(page.getByText(/e5 —/)).toBeVisible({ timeout: 5000 })

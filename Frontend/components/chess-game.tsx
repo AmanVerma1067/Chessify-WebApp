@@ -165,7 +165,7 @@ function ChessGameContent({ onHome }: ChessGameProps) {
                   <>
                     <span className="flex items-center gap-1.5">
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                      AI unavailable. Clock paused.
+                      Ami is unavailable. Clock paused.
                     </span>
                     <button
                       type="button"
@@ -178,12 +178,12 @@ function ChessGameContent({ onHome }: ChessGameProps) {
                 ) : usingFallback ? (
                   <span className="flex items-center gap-1.5">
                     <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-                    Trying the backup engine…
+                    Ami is switching to the backup engine…
                   </span>
                 ) : botThinking ? (
                   <span className="flex items-center gap-1.5">
                     <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-                    AI is thinking…
+                    Ami is thinking…
                   </span>
                 ) : (
                   <span className="text-muted-foreground">{status}</span>

@@ -2,6 +2,7 @@
 
 import type { Color, PieceSymbol } from "chess.js"
 import { useGame } from "@/components/game-context"
+import { AmiAvatar, AmiStrengthDisclosure, HumanAvatar } from "@/components/player-avatars"
 import { cn, formatTime } from "@/lib/utils"
 
 const PIECE_VALUES: Record<PieceSymbol, number> = {
@@ -54,6 +55,8 @@ export default function MaterialDisplay({ side }: PlayerBarProps) {
   const { diff } = computeMaterial(game.board())
   const advantage = isWhite ? diff : -diff
 
+  const isAiOpponent = gameType === "ai" && !isWhite
+  const isAiHuman = gameType === "ai" && isWhite
   const isSelf = assignedColor === side
   const isDisconnectedOpponent =
     gameType === "pvp" &&
@@ -62,11 +65,11 @@ export default function MaterialDisplay({ side }: PlayerBarProps) {
     assignedColor !== "spectator" &&
     !isSelf
 
+  const displayName = isAiOpponent ? "Ami" : isAiHuman ? "You" : sideLabel
+
   const roleTag =
     gameType === "ai"
-      ? side === "w"
-        ? "You"
-        : "Stockfish"
+      ? sideLabel
       : assignedColor === "spectator"
         ? null
         : isSelf
@@ -77,50 +80,52 @@ export default function MaterialDisplay({ side }: PlayerBarProps) {
     <div
       data-player-bar={side}
       className={cn(
-        "flex items-center justify-between gap-3 rounded-lg border px-3 py-2 transition-colors duration-200",
+        "flex items-center justify-between gap-2.5 rounded-lg border px-3 py-2 transition-colors duration-200",
         isTurn
-          ? "border-primary/45 bg-surface-elevated"
+          ? isAiOpponent
+            ? "border-teal-500/45 bg-surface-elevated"
+            : "border-primary/45 bg-surface-elevated"
           : "border-line bg-surface-panel",
       )}
     >
       <div className="flex min-w-0 items-center gap-2.5">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "flex h-7 w-7 shrink-0 items-center justify-center rounded-md border",
-            isWhite
-              ? "border-white/25 bg-[#eef2f6] text-[#11161d]"
-              : "border-line-strong bg-[#1b212a] text-[#eef2f6]",
-          )}
-        >
-          <span
-            className={cn(
-              "h-3 w-3 rounded-full",
-              isWhite ? "bg-[#11161d]/15 ring-1 ring-[#11161d]/30" : "bg-white/20 ring-1 ring-white/30",
-            )}
-          />
-        </span>
+        {isAiOpponent ? <AmiAvatar /> : <HumanAvatar side={side} />}
 
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span className="text-sm font-semibold text-foreground">{sideLabel}</span>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-sm font-semibold text-foreground">{displayName}</span>
+
           {roleTag && (
-            <span className="rounded bg-surface-hover px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+            <span className="inline-flex items-center gap-1 rounded bg-surface-hover px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "h-2 w-2 rounded-full",
+                  isWhite
+                    ? "bg-[#f1f5f9] ring-1 ring-black/25"
+                    : "bg-[#1e293b] ring-1 ring-white/40",
+                )}
+              />
               {roleTag}
             </span>
           )}
+
+          {isAiOpponent && <AmiStrengthDisclosure />}
+
           {advantage > 0 && (
             <span
               className="font-mono text-xs font-semibold text-emerald-400 tabular-nums"
-              aria-label={`${sideLabel} material advantage plus ${advantage}`}
+              aria-label={`${displayName} material advantage plus ${advantage}`}
             >
               +{advantage}
             </span>
           )}
+
           {isSideInCheck && (
             <span className="rounded bg-red-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-red-400">
               Check
             </span>
           )}
+
           {isDisconnectedOpponent && (
             <span className="text-[11px] font-medium text-amber-400">
               Disconnected
@@ -136,7 +141,9 @@ export default function MaterialDisplay({ side }: PlayerBarProps) {
           isLowTime
             ? "border-red-500/60 bg-red-950/60 text-red-300"
             : isTurn
-              ? "border-primary/40 bg-background text-foreground"
+              ? isAiOpponent
+                ? "border-teal-500/40 bg-background text-foreground"
+                : "border-primary/40 bg-background text-foreground"
               : "border-line bg-background/60 text-muted-foreground",
         )}
       >
