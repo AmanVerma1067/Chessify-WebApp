@@ -10,6 +10,7 @@ const replies = ["Interesting move.", "Let’s see where this goes.", "Thinking 
 
 export default function BotChat() {
   const { botThinking, history, status, result, inCheck, gameType, pvpChatMessages, sendChat, connection, assignedColor, game } = useGame()
+  const [sending, setSending] = useState(false)
   const [pvpInput, setPvpInput] = useState("")
   const scrollAreaRef = useRef<HTMLDivElement>(null)
   const messages = gameType === "pvp"
@@ -34,8 +35,10 @@ export default function BotChat() {
   }
 
   const handleSendChat = async () => {
-    if (!pvpInput.trim()) return
+    if (sending || !pvpInput.trim()) return
+    setSending(true)
     if (await sendChat(pvpInput.trim())) setPvpInput(value => value === pvpInput ? "" : value)
+    setSending(false)
   }
 
   return (
@@ -128,7 +131,7 @@ export default function BotChat() {
           />
           <button
             onClick={handleSendChat}
-            aria-label="Send message" disabled={!pvpInput.trim() || connection !== "online"}
+            aria-label="Send message" disabled={sending || !pvpInput.trim() || connection !== "online"}
             className="px-3 py-2 bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-slate-100 rounded-md transition-colors border border-slate-600"
           >
             <Send className="h-4 w-4" />
