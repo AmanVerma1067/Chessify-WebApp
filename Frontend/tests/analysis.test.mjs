@@ -35,3 +35,12 @@ test("terminal mate needs no reply search", async () => {
   assert.equal(report.quality, "Best")
   assert.equal(report.played.value, 1)
 })
+
+test("review leaves the source history intact and handles forced moves", async () => {
+  const game = new Chess("7k/8/5K2/8/8/8/8/7R b - - 0 1")
+  const history = [game.move("Kg8")]
+  const original = JSON.stringify(history)
+  const result = await reviewMove({analyse: async () => lines("h8g8", "cp -500")}, history, 0, signal)
+  assert.equal(result.quality, "Forced")
+  assert.equal(JSON.stringify(history), original)
+})

@@ -120,3 +120,22 @@ test("changing difficulty during a reply keeps the game and persists", async ({ 
   await page.getByRole("button", {name: /Reveal strength/}).click()
   await expect(page.getByRole("region", {name: "Ami engine strength details"})).toContainText("UCI Elo 2000")
 })
+
+test("review and retry use separate WASM analysis and leave history intact", async ({ page }) => {
+  await start(page)
+  await play(page, "a2", "a3")
+  await expect(page.locator('[data-current-move="true"]')).not.toHaveText("a3")
+  await page.getByRole("tab", {name:"Controls"}).click()
+  await page.getByRole("button", {name:"Resign Game"}).click()
+  await page.getByRole("button", {name:"Resign", exact:true}).click()
+  await page.getByRole("button", {name:"Review Game"}).click()
+  await expect(page.getByText(/Best move ·/)).toBeVisible({timeout:15000})
+  const move = (await page.locator("svg[aria-label^='Suggested move']").getAttribute("aria-label"))!.split(" ").pop()!
+  await page.getByRole("button", {name:"Retry position"}).click()
+  await play(page, move.slice(0,2), move.slice(2,4))
+  await expect(page.getByText(/You found it/)).toBeVisible()
+  await page.getByRole("button", {name:"Next",exact:true}).click()
+  await expect(page.getByText(/Black to move/)).toBeVisible()
+  await page.getByRole("button", {name:"Back to game"}).click()
+  await expect(page.locator('[data-position="a3"] img')).toBeVisible()
+})

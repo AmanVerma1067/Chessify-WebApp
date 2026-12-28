@@ -6,7 +6,24 @@ import { useBoardTheme } from "@/components/board-theme"
 import Square from "@/components/square"
 import ChessPiece from "@/components/chess-piece"
 
-export default function Chessboard() {
+function Arrow({ move, flipped }: { move: string; flipped: boolean }) {
+  const point = (square: string) => {
+    const x = square.charCodeAt(0) - 96.5
+    const y = 8.5 - Number(square[1])
+    return flipped ? [8 - x, 8 - y] : [x, y]
+  }
+  const [x, y] = point(move)
+  const [toX, toY] = point(move.slice(2))
+  const length = Math.hypot(toX - x, toY - y)
+  const angle = Math.atan2(toY - y, toX - x) * 180 / Math.PI
+  return <svg viewBox="0 0 8 8" aria-label={"Suggested move " + move}
+    className="pointer-events-none absolute inset-0 z-20 h-full w-full drop-shadow-md">
+    <path transform={`translate(${x} ${y}) rotate(${angle})`} fill="#ffb020" opacity=".92"
+      d={`M0 -.09 H${length - .45} v-.18 L${length} 0 l-.45 .27 v-.18 H0 Z`} />
+  </svg>
+}
+
+export default function Chessboard({ arrow }: { arrow?: string }) {
   const { inCheck, lastMove, legalMoves, selectedPiece, boardFlipped, game } = useGame()
   const boardTheme = useBoardTheme()
   const board = game.board()
@@ -25,8 +42,9 @@ export default function Chessboard() {
       <div
         role="grid"
         aria-label="Chessboard"
-        className="grid aspect-square w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-[6px] select-none"
+        className="relative grid aspect-square w-full grid-cols-8 grid-rows-8 overflow-hidden rounded-[6px] select-none"
       >
+        {arrow && <Arrow move={arrow} flipped={boardFlipped} />}
         {Array.from({ length: 8 }, (_, row) => {
           const displayRow = boardFlipped ? 7 - row : row
           const rankLabel = String(boardFlipped ? row + 1 : 8 - row)

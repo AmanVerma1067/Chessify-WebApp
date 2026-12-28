@@ -8,7 +8,7 @@ import { useGame } from "@/components/game-context"
 import { cn } from "@/lib/utils"
 
 export default function GameStatusPopup({ onHome }: { onHome?: () => void }) {
-  const { result, status, resetGame, gameType } = useGame()
+  const { result, status, resetGame, gameType, history, setReviewing } = useGame()
   const [dismissed, setDismissed] = useState<typeof result>(null)
   const router = useRouter()
 
@@ -98,6 +98,10 @@ export default function GameStatusPopup({ onHome }: { onHome?: () => void }) {
               </button>
             </div>
 
+            {gameType === "ai" && history.length > 0 && (
+              <button className="mt-4 h-11 w-full rounded-lg bg-emerald-950 font-semibold text-emerald-200"
+                onClick={() => { setDismissed(result); setReviewing(true) }}>Review Game</button>
+            )}
             <div className="mt-4 flex gap-2.5">
               <button
                 type="button"

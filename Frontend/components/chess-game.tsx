@@ -18,6 +18,10 @@ import PromotionDialog from "@/components/promotion-dialog"
 import { GameSoundEffects } from "@/components/sound-effects"
 import { cn } from "@/lib/utils"
 
+import dynamic from "next/dynamic"
+
+const Review = dynamic(() => import("./review"))
+
 interface ChessGameProps {
   mode?: "ai" | "pvp"
   gameId?: string
@@ -29,6 +33,7 @@ function ChessGameContent({ onHome }: ChessGameProps) {
   const backend = isMobile ? TouchBackend : HTML5Backend
 
   const {
+    reviewing, setReviewing, history, result,
     difficulty,
     chooseDifficulty,
     engineError,
@@ -54,6 +59,8 @@ function ChessGameContent({ onHome }: ChessGameProps) {
   if (gameType === "pvp" && (phase === "waiting" || connection === "failed")) {
     return <RoomStatus />
   }
+
+  if (reviewing) return <DndProvider backend={backend}><Review /></DndProvider>
 
   const topSide = boardFlipped ? "w" : "b"
   const bottomSide = boardFlipped ? "b" : "w"
@@ -163,7 +170,9 @@ function ChessGameContent({ onHome }: ChessGameProps) {
                         : "border-transparent bg-transparent text-muted-foreground",
                 )}
               >
-                {!engineError && (
+                {result && history.length > 0 ? (
+                  <button className="h-10 rounded-lg bg-emerald-950 px-3 text-emerald-200" onClick={() => setReviewing(true)}>Open review</button>
+                ) : !engineError && (
                   <select aria-label="Ami difficulty" value={difficulty} onChange={event => chooseDifficulty(event.target.value)}
                     className="mr-2 h-9 rounded-lg border border-line bg-surface-panel px-2 font-semibold text-emerald-300">
                     <option>Easy</option><option>Balanced</option><option>Challenge</option>

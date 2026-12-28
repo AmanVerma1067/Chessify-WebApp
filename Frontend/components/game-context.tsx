@@ -17,6 +17,7 @@ function useGameController(gameType: Mode, gameId?: string) {
   const match = pvp ? room.match : ai.match
   const clocks = useGameClock(match, pvp ? undefined : ai.expireAt)
   const { game, history, result } = match
+  const [reviewing, setReviewing] = useState(false)
   const [flipped, setFlipped] = useState(false)
   const [selection, setSelection] = useState<Selection | null>(null)
   const assignedColor = pvp ? room.role : "w"
@@ -63,6 +64,8 @@ function useGameController(gameType: Mode, gameId?: string) {
   const canUndo = !pvp && !result && history.length > 0
   const canResign = phase === "active" && online && assignedColor !== "spectator" && !room.pending
   return {
+    reviewing: !pvp && !!result && reviewing,
+    setReviewing,
     gameType,
     game,
     fen: game.fen(),
@@ -122,7 +125,7 @@ function useGameController(gameType: Mode, gameId?: string) {
 }
 
 export type GameContextValue = ReturnType<typeof useGameController>
-const GameContext = createContext<GameContextValue | null>(null)
+export const GameContext = createContext<GameContextValue | null>(null)
 export function useGame() {
   const context = useContext(GameContext)
   if (!context) throw Error("useGame must be used within a GameProvider")
