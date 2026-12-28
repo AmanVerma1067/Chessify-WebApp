@@ -24,13 +24,13 @@ export default function Navbar({ onHome }: { onHome?: () => void }) {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-line bg-surface/90 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-5 lg:px-6">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-1.5 px-2.5 sm:gap-2 sm:px-5 lg:px-6">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-3">
           <button
             type="button"
             onClick={goHome}
             aria-label="Home"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-line hover:bg-surface-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-transparent text-muted-foreground transition-colors hover:border-line hover:bg-surface-elevated hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -38,16 +38,16 @@ export default function Navbar({ onHome }: { onHome?: () => void }) {
           <button
             type="button"
             onClick={goHome}
-            className="flex min-w-0 items-center gap-2 rounded-md py-1 pr-1 text-left transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-w-0 items-center gap-1.5 rounded-md py-1 pr-0.5 text-left transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-2 sm:pr-1"
           >
-            <ChessIcon className="h-6 w-6 shrink-0 text-primary" />
-            <span className="truncate text-lg font-bold tracking-tight text-foreground">
+            <ChessIcon className="h-5 w-5 shrink-0 text-primary sm:h-6 sm:w-6" />
+            <span className="whitespace-nowrap text-base font-bold tracking-tight text-foreground sm:text-lg">
               Chessify
             </span>
           </button>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           {gameType === "ai" ? (
             <Select
               value={gameMode}
@@ -55,7 +55,7 @@ export default function Navbar({ onHome }: { onHome?: () => void }) {
             >
               <SelectTrigger
                 aria-label="Time control"
-                className="h-9 w-[118px] border-line bg-surface-elevated px-2.5 text-xs font-medium text-foreground hover:bg-surface-hover focus:ring-ring sm:w-[132px]"
+                className="h-9 w-[108px] border-line bg-surface-elevated px-2 text-xs font-medium text-foreground hover:bg-surface-hover focus:ring-ring sm:w-[132px] sm:px-2.5"
               >
                 <SelectValue placeholder="Time control" />
               </SelectTrigger>

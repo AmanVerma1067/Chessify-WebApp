@@ -113,14 +113,14 @@ export function BoardThemeSelector({ compact = false }: { compact?: boolean }) {
         aria-label="Board theme"
         className={
           compact
-            ? "h-9 w-auto gap-2 border-line bg-surface-elevated px-2.5 text-xs font-medium text-foreground hover:bg-surface-hover focus:ring-ring"
-            : "h-9 w-[156px] gap-2 border-line bg-surface-elevated px-2.5 text-xs font-medium text-foreground hover:bg-surface-hover focus:ring-ring"
+            ? "h-9 w-auto shrink-0 gap-1.5 whitespace-nowrap border-line bg-surface-elevated px-2 text-xs font-medium text-foreground hover:bg-surface-hover focus:ring-ring sm:gap-2 sm:px-2.5"
+            : "h-9 w-[160px] shrink-0 gap-2 whitespace-nowrap border-line bg-surface-elevated px-2.5 text-xs font-medium text-foreground hover:bg-surface-hover focus:ring-ring"
         }
       >
-        <span className="flex items-center gap-2 truncate">
+        <div className="flex items-center gap-2 whitespace-nowrap">
           <ThemeSwatch light={active.light} dark={active.dark} />
           <span className={compact ? "hidden sm:inline" : "inline"}>{active.label}</span>
-        </span>
+        </div>
       </SelectTrigger>
       <SelectContent
         align="end"

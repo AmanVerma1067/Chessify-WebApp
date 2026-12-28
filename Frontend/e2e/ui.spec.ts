@@ -168,6 +168,13 @@ for (const vp of VIEWPORTS) {
       expect(whiteClockBox!.height).toBeGreaterThanOrEqual(32)
       expect(blackClockBox!.height).toBeGreaterThanOrEqual(32)
 
+      // Above-the-fold check for desktop and phone viewports
+      if (vp.name === "desktop-1280" || vp.name === "mobile-390" || vp.name === "tablet-768") {
+        expect(boardBox!.y + boardBox!.height).toBeLessThanOrEqual(vp.height)
+        expect(whiteClockBox!.y + whiteClockBox!.height).toBeLessThanOrEqual(vp.height)
+        expect(blackClockBox!.y + blackClockBox!.height).toBeLessThanOrEqual(vp.height)
+      }
+
       // Controls tab accessible with no duplicate clocks
       await expect(page.locator('[aria-label$=" clock"]')).toHaveCount(2)
       await page.getByRole("tab", { name: "Controls" }).click()

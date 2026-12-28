@@ -81,10 +81,10 @@ function ChessGameContent({ onHome }: ChessGameProps) {
       <div className="flex min-h-dvh flex-col bg-surface text-foreground">
         <Navbar onHome={onHome} />
 
-        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-2.5 pb-6 pt-3 sm:px-5 sm:pt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 lg:px-6 xl:grid-cols-[minmax(0,1fr)_390px]">
+        <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 px-2.5 pb-5 pt-2.5 sm:gap-4 sm:px-5 sm:pt-3 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-6 lg:px-6 xl:grid-cols-[minmax(0,1fr)_390px]">
           <section
             aria-label="Game board"
-            className="mx-auto flex w-full max-w-[min(640px,calc(100dvh-208px))] min-w-[min(100%,300px)] flex-col gap-2"
+            className="mx-auto flex w-full max-w-[600px] min-w-[min(100%,300px)] flex-col gap-2 lg:max-w-[min(600px,calc(100dvh-252px))]"
           >
             {/* Compact contextual status strip */}
             {gameType === "pvp" ? (
@@ -150,7 +150,7 @@ function ChessGameContent({ onHome }: ChessGameProps) {
                 role="status"
                 aria-live="polite"
                 className={cn(
-                  "flex min-h-[30px] items-center justify-between rounded-lg border px-3 py-1 text-xs font-medium transition-colors",
+                  "flex min-h-[26px] items-center justify-between rounded-lg border px-2.5 py-0.5 text-xs font-medium transition-colors",
                   engineError
                     ? "border-red-500/45 bg-red-950/45 text-red-200"
                     : usingFallback
@@ -197,7 +197,7 @@ function ChessGameContent({ onHome }: ChessGameProps) {
 
           <aside
             aria-label="Game panel"
-            className="mx-auto w-full max-w-[640px] lg:sticky lg:top-[72px] lg:h-[min(calc(100dvh-104px),760px)] lg:max-w-none"
+            className="mx-auto w-full max-w-[600px] lg:sticky lg:top-[68px] lg:h-[min(calc(100dvh-96px),680px)] lg:max-w-none"
           >
             <RightPanel />
           </aside>
